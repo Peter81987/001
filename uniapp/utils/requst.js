@@ -1,6 +1,6 @@
 import {useGlobalStore} from "@/stores";
 
-const BASE_URL = "http://127.0.0.1:8080"
+const BASE_URL = "http://10.88.127.7:8080"
 
 export const request = async (url, method, data = {}, loading = true) =>{
     let header = {}

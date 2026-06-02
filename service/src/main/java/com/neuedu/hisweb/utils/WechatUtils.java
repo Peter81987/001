@@ -10,8 +10,8 @@ import java.text.MessageFormat;
 
 @Component
 public class WechatUtils {
-    private static final String wxAppID = "your-app-id";
-    private static final String wxAppSecret = "your-app-secret";
+    private static final String wxAppID = "wx4d855ce84c559495";
+    private static final String wxAppSecret = "96ff35051522c81780222ef44bbdbac9";
 
     @Autowired
     private RestTemplate restTemplate;
