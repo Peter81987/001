@@ -1,0 +1,34 @@
+# .gitignore — 忽略不应提交的文件
+# === Java ===
+*.class
+*.jar
+*.war
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# === Node ===
+node_modules/
+dist/
+.vite/
+
+# === IDE ===
+.idea/
+*.iml
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# === OS ===
+.DS_Store
+Thumbs.db
+
+# === uni-app ===
+uniapp/unpackage/
+
+# === 环境配置 (敏感信息) ===
+application-prod.properties
+.env.local
+*.log

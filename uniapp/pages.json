@@ -1,0 +1,115 @@
+{
+  "pages": [
+    //pages数组中第一项表示应用启动页，参考：https://uniapp.dcloud.io/collocation/pages
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/my/index",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/user/index",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/card/index",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/card/edit",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/register/index",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/register/sel_card",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/register/sel_dept",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/register/sel_doctor",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/register/sel_confirm",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/payment/index",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    },
+    {
+      "path": "pages/payment/pay",
+      "style": {
+        "navigationBarTitleText": "东软云医院HIS"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "uni-app",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#FFFFFF"
+  },
+  "tabBar": {
+    "borderStyle": "black",
+    "backgroundColor": "#FFFFFF",
+    "color": "#black",
+    "selectedColor": "#99CCFF",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "iconPath": "static/img/tabbar/home.png",
+        "selectedIconPath": "static/img/tabbar/homeactive.png",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/register/index",
+        "iconPath": "static/img/tabbar/add.png",
+        "selectedIconPath": "static/img/tabbar/addactive.png",
+        "text": "挂号"
+      },
+//      {
+//        "pagePath": "pages/payment/index",
+//        "iconPath": "static/img/tabbar/news.png",
+//        "selectedIconPath": "static/img/tabbar/newsactive.png",
+//        "text": "缴费"
+//      },
+      {
+        "pagePath": "pages/my/index",
+        "iconPath": "static/img/tabbar/me.png",
+        "selectedIconPath": "static/img/tabbar/meactive.png",
+        "text": "我"
+      }
+    ]
+  }
+}
