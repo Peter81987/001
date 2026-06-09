@@ -19,5 +19,5 @@ public class HisWebApplication {
     @Bean
     public RestTemplate restTemplate(){
         return new RestTemplate();
-    }
+    } //11
 }
