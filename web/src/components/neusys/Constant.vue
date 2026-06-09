@@ -1,124 +1,148 @@
 <template>
-	<!-- 搜索栏 start -->
-	<el-row>
-	    <el-col :span="5">
-			<div class="grid-content ep-bg-purple-dark" >
-				 <el-input v-model.trim="kw"
-				  placeholder="请输入常数类别编码或名称" class="w-100 m-2"/>
-			</div>
-		</el-col>
-		<el-col :span="1">
-		</el-col>
-		<el-col :span="4" class="m-2">
-			<el-button type="primary" @click="loadData(1)" >查询</el-button>
-		</el-col>
-		<el-col :span="10">			
-		</el-col>
-		<el-col :span="4">
-			<el-button type="danger" @click="addDialogVisible=true">新增常数类别</el-button>
-		</el-col>
-	</el-row>
-	<div style="margin-top: 40px;"></div>
-	<!-- 搜索栏 end -->
-	<!-- 表格栏 start -->
-	<el-row class="m-2">
-		<el-col :span="24">
-			<el-table :data="data.records" style="width:100%;"
-			 v-loading="loading">
-			    <el-table-column fixed prop="id" label="序号" align="center" width="80" />
-			    <el-table-column prop="constantTypeCode" label="类别编号"  align="center" />
-			    <el-table-column prop="constantTypeName" label="类别名称"  align="center" />
-			    <el-table-column fixed="right" label="Operations"  align="center" >
-			      <template #default="scope">
-			        <el-button link type="primary" @click="showEdit(scope.row)">编辑</el-button>
-					<el-button link type="danger" @click="del(scope.row.id)">删除</el-button>
-			      </template>
-			    </el-table-column>
-			  </el-table>
-		</el-col>
-	</el-row>
-	<!-- 表格栏 end -->
-	<div style="margin-top: 20px;"></div>
-	<!-- page start -->
-	<el-row>
-		<el-col :span="20">
-			<el-pagination background layout="prev, pager, next" 
-			:total="data.total" :page-count="data.pages"
-			@current-change="handleCurrentChange"/>
-		</el-col>
-		<el-col :span="4">
-			<el-select v-model="ps" class="w-20 m-2" placeholder="每页行数" @change="loadData(1)" >
-			    <el-option  
-					v-for="item in pageSizes"
-					:key="item"
-					:label="item"
-					:value="item" />
-			  </el-select>
-		</el-col>
-	</el-row>
-	<!-- page end -->
-	
-	<!-- 编辑常数据类别对话框 start -->
-	<el-dialog v-model="editDialogVisible" title="编辑" @close="closeDialog">
-	    <el-form :model="editform" :rules="rules" label-width="100px">
-			<el-form-item label="编号"  prop="id" >
-			  <el-input v-model="editform.id" readonly autocomplete="off" />
-			</el-form-item>
-	      <el-form-item label="类别编码" prop="constantTypeCode">
-	        <el-input v-model="editform.constantTypeCode" autocomplete="off" />
-	      </el-form-item>  
-		  <el-form-item label="类别名称" prop="constantTypeName">
-		    <el-input v-model="editform.constantTypeName" autocomplete="off" />
-		  </el-form-item>	  
-	    </el-form>
-	    <template #footer>
+  <!-- 搜索栏 start -->
+  <el-row>
+    <el-col :span="5">
+      <div class="grid-content ep-bg-purple-dark" >
+        <el-input v-model.trim="kw"
+                  placeholder="请输入常数类别编码或名称" class="w-100 m-2"/>
+      </div>
+    </el-col>
+    <el-col :span="1">
+    </el-col>
+    <el-col :span="4" class="m-2">
+      <el-button type="primary" @click="loadData(1)" >查询</el-button>
+    </el-col>
+    <el-col :span="6"></el-col>
+    <el-col :span="3">
+      <el-button type="danger" @click="handleBatchDelete">批量删除</el-button>
+    </el-col>
+    <el-col :span="3">
+      <el-button type="success" @click="handleExport">导出Excel</el-button>
+    </el-col>
+    <el-col :span="3">
+      <el-upload :action="importUrl"
+                 :headers="uploadHeaders"
+                 :on-success="handleImportSuccess"
+                 :show-file-list="false"
+                 method="post"
+                 accept=".xlsx,.xls">
+        <el-button type="primary">导入Excel</el-button>
+      </el-upload>
+    </el-col>
+    <el-col :span="1"></el-col>
+    <el-col :span="4">
+      <el-button type="danger" @click="addDialogVisible=true">新增常数类别</el-button>
+    </el-col>
+  </el-row>
+  <div style="margin-top: 40px;"></div>
+  <!-- 搜索栏 end -->
+  <!-- 表格栏 start -->
+  <el-row class="m-2">
+    <el-col :span="24">
+      <el-table ref="tableRef" :data="data.records" style="width:100%;"
+                v-loading="loading" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="55" align="center" />
+        <el-table-column fixed prop="id" label="序号" align="center" width="80" />
+        <el-table-column prop="constantTypeCode" label="类别编号"  align="center" />
+        <el-table-column prop="constantTypeName" label="类别名称"  align="center" />
+        <el-table-column fixed="right" label="Operations"  align="center" >
+          <template #default="scope">
+            <el-button link type="primary" @click="showEdit(scope.row)">编辑</el-button>
+            <el-button link type="danger" @click="del(scope.row.id)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-col>
+  </el-row>
+  <!-- 表格栏 end -->
+  <div style="margin-top: 20px;"></div>
+  <!-- page start -->
+  <el-row>
+    <el-col :span="20">
+      <el-pagination background layout="prev, pager, next"
+                     :total="data.total" :page-count="data.pages"
+                     @current-change="handleCurrentChange"/>
+    </el-col>
+    <el-col :span="4">
+      <el-select v-model="ps" class="w-20 m-2" placeholder="每页行数" @change="loadData(1)" >
+        <el-option
+            v-for="item in pageSizes"
+            :key="item"
+            :label="item"
+            :value="item" />
+      </el-select>
+    </el-col>
+  </el-row>
+  <!-- page end -->
+
+  <!-- 编辑常数据类别对话框 start -->
+  <el-dialog v-model="editDialogVisible" title="编辑" @close="closeDialog">
+    <el-form :model="editform" :rules="rules" label-width="100px">
+      <el-form-item label="编号"  prop="id" >
+        <el-input v-model="editform.id" readonly autocomplete="off" />
+      </el-form-item>
+      <el-form-item label="类别编码" prop="constantTypeCode">
+        <el-input v-model="editform.constantTypeCode" autocomplete="off" />
+      </el-form-item>
+      <el-form-item label="类别名称" prop="constantTypeName">
+        <el-input v-model="editform.constantTypeName" autocomplete="off" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
 	      <span class="dialog-footer">
 	        <el-button @click="editDialogVisible = false">取消</el-button>
 	        <el-button type="primary" @click="editSave">
 	          保存
 	        </el-button>
 	      </span>
-	    </template>
-	</el-dialog>
-	  <!-- 编辑常数据类别对话框  end-->
-	  
-	<!-- 新增常数据类别对话框 start -->
-	<el-dialog v-model="addDialogVisible" title="新增" @close="closeDialog">
-	    <el-form :model="editform" :rules="rules" label-width="100px">
-			<el-form-item label="编号" v-show="false"  prop="id" >
-			  <el-input v-model="editform.id" readonly autocomplete="off" />
-			</el-form-item>
-	      <el-form-item label="类别编码"  prop="constantTypeCode">
-	        <el-input v-model="editform.constantTypeCode" autocomplete="off" />
-	      </el-form-item>  
-		  <el-form-item label="类别名称"  prop="constantTypeName">
-		    <el-input v-model="editform.constantTypeName" autocomplete="off" />
-		  </el-form-item>	  
-	    </el-form>
-	    <template #footer>
+    </template>
+  </el-dialog>
+  <!-- 编辑常数据类别对话框  end-->
+
+  <!-- 新增常数据类别对话框 start -->
+  <el-dialog v-model="addDialogVisible" title="新增" @close="closeDialog">
+    <el-form :model="editform" :rules="rules" label-width="100px">
+      <el-form-item label="编号" v-show="false"  prop="id" >
+        <el-input v-model="editform.id" readonly autocomplete="off" />
+      </el-form-item>
+      <el-form-item label="类别编码"  prop="constantTypeCode">
+        <el-input v-model="editform.constantTypeCode" autocomplete="off" />
+      </el-form-item>
+      <el-form-item label="类别名称"  prop="constantTypeName">
+        <el-input v-model="editform.constantTypeName" autocomplete="off" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
 	      <span class="dialog-footer">
 	        <el-button @click="addDialogVisible = false">取消</el-button>
 	        <el-button type="primary" @click="save">
 	          新增
 	        </el-button>
 	      </span>
-	    </template>
-	</el-dialog>
-	<!-- 新增常数据类别对话框  end--> 
-	 
-	<!--常数据项  start  --> 
-	<!--常数据项  end  --> 
+    </template>
+  </el-dialog>
+  <!-- 新增常数据类别对话框  end-->
+
+  <!--常数据项  start  -->
+  <!--常数据项  end  -->
 </template>
 
 <script setup>
-import { ref,onMounted } from 'vue'
+import { ref,onMounted, computed } from 'vue'
 import { fetchData,postReq } from '../../utils/api'
-import { ElMessageBox } from 'element-plus'
+import { ElMessageBox, ElMessage } from 'element-plus'
 import router from '../../router';
+
+//基础URL
+const baseURL = 'http://localhost:8080'
 
 //data start
 const loading=ref(false)
 const data = ref({})
+//表格引用
+const tableRef = ref(null)
+//选中的行ID
+const selectedIds = ref([])
 //搜索框
 const kw=ref('')
 //每页行数
@@ -131,21 +155,27 @@ const addDialogVisible = ref(false)
 const editDialogVisible = ref(false)
 //表单对象
 const editform=ref({
-	"id": 0,
-	"constantTypeCode": "",
-	"constantTypeName": ""
+  "id": 0,
+  "constantTypeCode": "",
+  "constantTypeName": ""
 })
 //表单验证规则
 const rules=ref({
-	constantTypeCode: [
-		{ required: true, message: '请输入类别编码', trigger: 'blur' },
-		{ min: 3, max: 60, message: '长度在 3 到 20 个字符', trigger: 'blur' }
-	],
-	constantTypeName: [
-		{ required: true, message: '请输入类别名称', trigger: 'blur' },
-		{ min: 3, max: 16, message: '长度在 6 到 16 个字符', trigger: 'blur' }
-	]
+  constantTypeCode: [
+    { required: true, message: '请输入类别编码', trigger: 'blur' },
+    { min: 3, max: 60, message: '长度在 3 到 20 个字符', trigger: 'blur' }
+  ],
+  constantTypeName: [
+    { required: true, message: '请输入类别名称', trigger: 'blur' },
+    { min: 3, max: 16, message: '长度在 6 到 16 个字符', trigger: 'blur' }
+  ]
 })
+
+//上传URL和请求头
+const importUrl = baseURL + '/constant/import'
+const uploadHeaders = computed(() => ({
+  'token': localStorage.getItem("token")
+}))
 //data end
 
 
@@ -155,101 +185,171 @@ onMounted(async () => {
 
 //加载数据
 async function loadData(pn){
-	loading.value=true
-	let url=`/constant/page?count=${ps.value}&pn=${pn}`
-	if(kw!='')
-		url+=`&keyword=${kw.value}`
-	
-	const result = await fetchData(url,null);
-	if(result.result){
-		data.value = result.data
-		loading.value=false
-	}else{
-		if(result.errMsg=='未登录')
-			router.push('/login')
-		
-	}	
+  loading.value=true
+  let url=`/constant/page?count=${ps.value}&pn=${pn}`
+  if(kw.value!='')
+    url+=`&keyword=${kw.value}`
+
+  const result = await fetchData(url,null);
+  if(result.result){
+    data.value = result.data
+    loading.value=false
+  }else{
+    if(result.errMsg=='未登录')
+      router.push('/login')
+
+  }
 }
 
 //分页
 function handleCurrentChange (number)  {
-	loadData(number)
+  loadData(number)
+}
+
+//选择变化
+function handleSelectionChange(selection) {
+  selectedIds.value = selection.map(item => item.id)
+}
+
+//批量删除
+function handleBatchDelete() {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请选择要删除的字典类型')
+    return
+  }
+
+  ElMessageBox.confirm(
+      `确认删除选中的 ${selectedIds.value.length} 条字典类型吗?`,
+      '警告',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      }
+  )
+      .then(() => {
+        postReq("/constant/batchDel", selectedIds.value).then(resp => {
+          if (resp.data.result) {
+            tableRef.value.clearSelection()
+            loadData(data.value.current)
+            ElMessage.success('批量删除成功')
+          } else {
+            if (resp.data.errMsg == '未登录')
+              router.push('/login')
+            ElMessage.error(resp.data.errMsg || '批量删除失败')
+          }
+        }).catch(err => {
+          ElMessage.error('请求失败')
+        })
+      })
+}
+
+//导出Excel
+
+function handleExport() {
+  const token = localStorage.getItem("token")
+  if (selectedIds.value.length > 0) {
+    const ids = selectedIds.value.join(',')
+    window.location.href = `${baseURL}/constant/export?ids=${ids}&token=${token}`
+  } else {
+    window.location.href = `${baseURL}/constant/export?token=${token}`
+  }
+}
+
+//导入成功回调
+function handleImportSuccess(response) {
+  console.log('===== 导入成功回调 =====')
+  console.log('完整response:', JSON.stringify(response))
+  console.log('response.result:', response.result)
+  console.log('response.data:', response.data)
+  console.log('response.errMsg:', response.errMsg)
+  console.log('========================')
+
+  if (response.result === true) {
+    ElMessage.success(response.data || '导入成功')
+    loadData(1)
+  } else if (response.errMsg && response.errMsg.includes('成功')) {
+    ElMessage.success(response.errMsg)
+    loadData(1)
+  } else {
+    ElMessage.error(response.errMsg || response.data || '导入失败')
+  }
 }
 
 //显示编辑框
 function showEdit(item){
-	editDialogVisible.value=true
-	editform.value=item
+  editDialogVisible.value=true
+  editform.value=item
 }
 
 //关闭对话框，清空表单
 function  closeDialog(){
-	editform.value={
-		"id": 0,
-		"constantTypeCode": "",
-		"constantTypeName": ""
-	}
+  editform.value={
+    "id": 0,
+    "constantTypeCode": "",
+    "constantTypeName": ""
+  }
 }
 
 //保存编辑内容
 function editSave(){
-	postReq("/constant/update",editform.value).then(resp=>{
-		if(resp.data.result){
-			editDialogVisible.value=false
-			loadData(data.value.current)
-			ElMessageBox.alert('修改成功', '提示',{})
-		}else{
-			if(result.errMsg=='未登录')
-				router.push('/login')
+  postReq("/constant/update",editform.value).then(resp=>{
+    if(resp.data.result){
+      editDialogVisible.value=false
+      loadData(data.value.current)
+      ElMessage.success('修改成功')
+    }else{
+      if(resp.data.errMsg=='未登录')
+        router.push('/login')
 
-			ElMessageBox.alert(resp.data.errMsg, '提示',{})
-		}
-		
-	})
+      ElMessage.error(resp.data.errMsg || '修改失败')
+    }
+
+  })
 }
 
 //保存编辑内容
 function save(){
-	postReq("/constant/add",editform.value).then(resp=>{
-		if(resp.data.result){
-			addDialogVisible.value=false
-			ElMessageBox.alert('新增成功', '提示',{})
-		}else{
-			if(result.errMsg=='未登录')
-				router.push('/login')
-				
-			ElMessageBox.alert(resp.data.errMsg, '提示',{})
-		}	
-	})
+  postReq("/constant/add",editform.value).then(resp=>{
+    if(resp.data.result){
+      addDialogVisible.value=false
+      ElMessage.success('新增成功')
+    }else{
+      if(resp.data.errMsg=='未登录')
+        router.push('/login')
+
+      ElMessage.error(resp.data.errMsg || '新增失败')
+    }
+  })
 }
 
 function del(id){
-	ElMessageBox.confirm(
-	    '确认是否删除?',
-	    'Warning',
-	    {
-	      confirmButtonText: 'OK',
-	      cancelButtonText: 'Cancel',
-	      type: 'warning',
-	    }
-	)
-	.then(() => {
-		var formData = new FormData();
-		formData.append("id", id);
-		postReq("/constant/del",formData).then(resp=>{
-			if(resp.data.result){
-				loadData(data.value.current)
-				ElMessageBox.alert('删除成功', '提示',{})
-				
-			}else{
-				if(result.errMsg=='未登录')
-					router.push('/login')
-					
-				ElMessageBox.alert(resp.data.errMsg, '提示',{})
-			}
-			
-		})
-	})
+  ElMessageBox.confirm(
+      '确认是否删除?',
+      '警告',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      }
+  )
+      .then(() => {
+        var formData = new FormData();
+        formData.append("id", id);
+        postReq("/constant/del",formData).then(resp=>{
+          if(resp.data.result){
+            loadData(data.value.current)
+            ElMessage.success('删除成功')
+
+          }else{
+            if(resp.data.errMsg=='未登录')
+              router.push('/login')
+
+            ElMessage.error(resp.data.errMsg || '删除失败')
+          }
+
+        })
+      })
 }
 
 </script>
