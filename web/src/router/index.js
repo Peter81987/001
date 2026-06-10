@@ -85,7 +85,12 @@ const router = createRouter({
 				path:'/scheduling',
 				name:'排班计划',
 				component:defineAsyncComponent(() => import(`../components/neusys/Scheduling.vue`)),
-			}
+			},
+            {
+                path:'/announcement',
+                name:'公告管理',
+                component:defineAsyncComponent(() => import(`../components/neusys/Announcement.vue`)),
+            }
 		]
 	},
 	{

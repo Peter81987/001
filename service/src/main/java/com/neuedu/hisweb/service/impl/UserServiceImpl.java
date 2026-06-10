@@ -8,6 +8,8 @@ import com.neuedu.hisweb.service.IUserService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * <p>
  *  服务实现类
@@ -27,5 +29,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Override
     public boolean updatePwd(Integer uid, String oldPwd, String newPwd) {
         return getBaseMapper().updatePwd(uid,oldPwd,newPwd);
+    }
+
+    @Override
+    public boolean batchDeleteUsers(List<Integer> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return false;
+        }
+        return this.removeByIds(ids);
     }
 }
