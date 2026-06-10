@@ -20,4 +20,6 @@ public interface IRegisterService extends IService<Register> {
     boolean saveRegister(RegParam param);
     Page<RegisterVo> selectPage(Page<RegisterVo> page,Integer deptId,Integer docId,Integer state,String keyword,String regDate);
     boolean updateRegisterState(RegParam param);
+    String getCaseNumberByMedicalCardId(Integer medicalCardId);
+    boolean completeVisit(Integer registID);
 }

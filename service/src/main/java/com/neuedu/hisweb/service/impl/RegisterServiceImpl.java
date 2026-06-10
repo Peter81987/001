@@ -54,7 +54,15 @@ public class RegisterServiceImpl extends ServiceImpl<RegisterMapper, Register> i
         register.setRegistTime(date_str);
         register.setVisitDate(date_str);//挂号时间
         register.setVisitState(1);//本次看诊状态
-        register.setCaseNumber(String.valueOf(getBaseMapper().getMaxCaseNumber()+1));
+
+        // 根据就诊卡查询历史病历号，有则复用，无则生成新的
+        String historyCaseNumber = getBaseMapper().getCaseNumberByMedicalCardId(register.getMedicalCardId());
+        if (historyCaseNumber != null && !historyCaseNumber.isEmpty()) {
+            register.setCaseNumber(historyCaseNumber);
+        } else {
+            register.setCaseNumber(String.valueOf(getBaseMapper().getMaxCaseNumber() + 1));
+        }
+
         int rs=getBaseMapper().insert(register);
 
         Invoice invoice=new Invoice();
@@ -89,6 +97,16 @@ public class RegisterServiceImpl extends ServiceImpl<RegisterMapper, Register> i
         return rs==4?true:false;
     }
 
+    @Override
+    public String getCaseNumberByMedicalCardId(Integer medicalCardId) {
+        String historyCaseNumber = getBaseMapper().getCaseNumberByMedicalCardId(medicalCardId);
+        if (historyCaseNumber != null && !historyCaseNumber.isEmpty()) {
+            return historyCaseNumber;
+        } else {
+            return String.valueOf(getBaseMapper().getMaxCaseNumber() + 1);
+        }
+    }
+
     /**
      * *分页查询
      * @param page
@@ -114,6 +132,18 @@ public class RegisterServiceImpl extends ServiceImpl<RegisterMapper, Register> i
         String date_str=df.format(new Date()).toString();
 
         RegisterVo register=param.getRegisterVo();
+
+        // 校验挂号记录状态
+        Register currentRegister = getBaseMapper().selectById(register.getId());
+        if (currentRegister == null) {
+            throw new RuntimeException("挂号记录不存在");
+        }
+        if (currentRegister.getVisitState() == 2) {
+            throw new RuntimeException("已看诊，不能退号");
+        }
+        if (currentRegister.getVisitState() == 4) {
+            throw new RuntimeException("已退号，不能二次退号");
+        }
 
         //退发票
         LambdaQueryWrapper<Invoice> queryWrapper=new LambdaQueryWrapper<>();
@@ -159,6 +189,25 @@ public class RegisterServiceImpl extends ServiceImpl<RegisterMapper, Register> i
         rs+=schedulingMapper.updateByBackRegister(register.getVisitDate(),register.getNoon(),register.getUserID());
 
         return rs==4?true:false;
+    }
+
+    /**
+     * 诊毕：更新挂号记录状态为已看诊(visitState=2)
+     */
+    @Override
+    public boolean completeVisit(Integer registID) {
+        Register currentRegister = getBaseMapper().selectById(registID);
+        if (currentRegister == null) {
+            throw new RuntimeException("挂号记录不存在");
+        }
+        if (currentRegister.getVisitState() == 2) {
+            throw new RuntimeException("该患者已完成看诊");
+        }
+        if (currentRegister.getVisitState() == 4) {
+            throw new RuntimeException("该患者已退号");
+        }
+        int rs = getBaseMapper().updateVisitState(registID, 2);
+        return rs > 0;
     }
 
 

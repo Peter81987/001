@@ -28,6 +28,7 @@ import java.util.Date;
  */
 @RestController
 @RequestMapping("/register")
+@CrossOrigin
 public class RegisterController {
 
     @Autowired
@@ -56,9 +57,39 @@ public class RegisterController {
 
     @PostMapping("/backOff")
     public JsonResult<Register>  backOff(@RequestBody RegParam param){
-        boolean rs= iService.updateRegisterState(param);
-        if(rs)return new JsonResult<Register>(rs);
-        else return new JsonResult<>("退号失败");
+        try {
+            boolean rs= iService.updateRegisterState(param);
+            if(rs)return new JsonResult<Register>(rs);
+            else return new JsonResult<>("退号失败");
+        } catch (RuntimeException e) {
+            return new JsonResult<>(e.getMessage());
+        }
+    }
+
+    @GetMapping("/caseNumber/{medicalCardId}")
+    public JsonResult<String> getCaseNumberByMedicalCardId(@PathVariable("medicalCardId") Integer medicalCardId){
+        String caseNumber = iService.getCaseNumberByMedicalCardId(medicalCardId);
+        JsonResult<String> result = new JsonResult<>();
+        result.setResult(true);
+        result.setData(caseNumber);
+        return result;
+    }
+
+    /**
+     * 诊毕：更新挂号记录状态为已看诊(visitState=2)
+     */
+    @PostMapping("/complete/{id}")
+    public JsonResult<String> completeVisit(@PathVariable("id") Integer id){
+        try {
+            boolean rs = iService.completeVisit(id);
+            if(rs) {
+                JsonResult<String> result = new JsonResult<>();
+                result.setResult(true);
+                return result;
+            } else return new JsonResult<>("诊毕失败");
+        } catch (RuntimeException e) {
+            return new JsonResult<>(e.getMessage());
+        }
     }
 
 }

@@ -15,10 +15,7 @@ import java.io.Serializable;
  * @since 2023-11-21
  */
 public interface IMedicalRecordService extends IService<MedicalRecord> {
-    //MedicalRecordVo getOne(Integer rid, Integer type);
-//    Boolean saveMedicalRecord(MedicalRecord medicalRecord);
-
-
-
-     MedicalRecord getByRid(Integer rid);
+    MedicalRecord getByRid(Integer rid);
+    boolean saveMedicalRecord(MedicalRecord medicalRecord);
+    boolean completeVisit(Integer registID);
 }
