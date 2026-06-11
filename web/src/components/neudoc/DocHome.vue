@@ -21,6 +21,16 @@
 		</el-row>
 		<!--挂号信息 end -->
 		
+		<!-- 本人/科室切换 -->
+		<el-row style="margin-top: 10px;">
+			<el-col :span="24">
+				<el-radio-group v-model="patientViewMode" size="small" @change="onViewModeChange">
+					<el-radio-button label="self">本人</el-radio-button>
+					<el-radio-button label="dept">科室</el-radio-button>
+				</el-radio-group>
+			</el-col>
+		</el-row>
+
 		<!-- 未诊患者列表 start -->
 		<el-row>
 			<el-col :span="24" style="margin-top: 20px;">
@@ -73,6 +83,9 @@
 			<el-button type="primary" size="small" v-if="selectedPatient && selectedPatient.visitState == 1" :span="2" @click="completeVisit">
 				诊毕
 			</el-button>
+			<el-button type="info" size="small" v-if="selectedPatient" :span="2" @click="showHistory">
+				历史病历
+			</el-button>
 		</el-row>
 		<el-row>
 			<el-tabs v-model="activeName" type="card" class="demo-tabs"
@@ -81,35 +94,66 @@
 					<Doc01 :registID="selectedPatient?.id" :isSaved="isSaved" ref="doc01Ref" @submitted="onRecordSubmitted"/>
 				</el-tab-pane>
 			    <el-tab-pane label="检查申请" name="second">
-					检查申请
+					<CheckApply :registID="selectedPatient?.id" />
 				</el-tab-pane>
-			    <el-tab-pane label="检验申请*" name="third">
-					检验申请
+			    <el-tab-pane label="检验申请" name="third">
+					<InspectApply :registID="selectedPatient?.id" />
 				</el-tab-pane>
-				<el-tab-pane label="门诊确诊*" name="fourth">
-					门诊确诊
+				<el-tab-pane label="门诊确诊" name="fourth">
+					<DiagnosisConfirm :registID="selectedPatient?.id" :patientName="selectedPatient?.realName" :caseNumber="selectedPatient?.caseNumber" />
 				</el-tab-pane>
-				<el-tab-pane label="处置申请*" name="fifth">
-					处置申请
+				<el-tab-pane label="处置申请" name="fifth">
+					<DisposeApply :registID="selectedPatient?.id" />
 				</el-tab-pane>
 				<el-tab-pane label="成药处方" name="sixth">
 					<Prescription :registID="selectedPatient?.id" />
 				</el-tab-pane>
 				<el-tab-pane label="草药处方" name="herbal">
-					草药处方
+					<HerbalPrescription :registID="selectedPatient?.id" />
 				</el-tab-pane>
-				<el-tab-pane label="费用查询*" name="seventh">
-					费用查询
+				<el-tab-pane label="费用查询" name="seventh">
+					<CostQuery :registID="selectedPatient?.id" />
+				</el-tab-pane>
+				<el-tab-pane label="医技模板" name="techTemplate">
+					<TechTemplate />
+				</el-tab-pane>
+				<el-tab-pane label="西药模板" name="drugsTemplate">
+					<DrugsTemplateManage />
+				</el-tab-pane>
+				<el-tab-pane label="中药模板" name="herbalTemplate">
+					<HerbalTemplateManage />
+				</el-tab-pane>
+				<el-tab-pane label="工作量统计" name="workload">
+					<Workload />
 				</el-tab-pane>
 			</el-tabs>
 		</el-row>
 	</el-main>
 </el-container>
+
+<!-- 历史病历弹窗 -->
+<el-dialog title="历史看诊记录" v-model="historyVisible" width="80%">
+	<HistoryRecord :registID="selectedPatient?.id" :caseNumber="selectedPatient?.caseNumber" :patientName="selectedPatient?.realName" />
+	<div style="text-align: right; margin-top: 10px;">
+		<el-button @click="historyVisible = false">关闭</el-button>
+	</div>
+</el-dialog>
 </template>
 
 <script setup>
 import Doc01 from '../neudoc/his/Doc01.vue'
 import Prescription from '../neudoc/his/Prescription.vue'
+import CostQuery from '../neudoc/his/CostQuery.vue'
+import CheckApply from '../neudoc/his/CheckApply.vue'
+import InspectApply from '../neudoc/his/InspectApply.vue'
+import DiagnosisConfirm from '../neudoc/his/DiagnosisConfirm.vue'
+import DisposeApply from '../neudoc/his/DisposeApply.vue'
+import HerbalPrescription from '../neudoc/his/HerbalPrescription.vue'
+import TechTemplate from '../neudoc/his/TechTemplate.vue'
+import DrugsTemplateManage from '../neudoc/his/DrugsTemplateManage.vue'
+import HerbalTemplateManage from '../neudoc/his/HerbalTemplateManage.vue'
+import Workload from '../neudoc/his/Workload.vue'
+import HistoryRecord from '../neudoc/his/HistoryRecord.vue'
 
 import { ref, computed, onMounted, watch } from 'vue'
 import { fetchData, postReq } from '../../utils/api'
@@ -141,6 +185,10 @@ const isSaved = ref(false)
 const doc01Ref = ref(null)
 //待诊表格引用
 const pendingTableRef = ref(null)
+//患者列表视图模式 self=本人 dept=科室
+const patientViewMode = ref('self')
+//历史病历弹窗
+const historyVisible = ref(false)
 
 // 过滤已退号的患者（visitState != 4）
 const filteredPendingList = computed(() => {
@@ -164,7 +212,9 @@ async function loadData(pn){
 	var date = formatDate(new Date())
 	let url = `/register/page?count=100&pn=${pn}&state=1&regDate=${date}`
 	url += `&deptId=${userStore.getUserInfo.value.deptID}`
-	url += `&docId=${userStore.getUserInfo.value.id}`
+	if(patientViewMode.value === 'self'){
+		url += `&docId=${userStore.getUserInfo.value.id}`
+	}
 	if(kw.value != '')
 		url += `&keyword=${kw.value}`
 
@@ -185,7 +235,9 @@ async function loadData2(pn){
 	var date = formatDate(new Date())
 	let url = `/register/page?count=100&pn=${pn}&state=2&regDate=${date}`
 	url += `&deptId=${userStore.getUserInfo.value.deptID}`
-	url += `&docId=${userStore.getUserInfo.value.id}`
+	if(patientViewMode.value === 'self'){
+		url += `&docId=${userStore.getUserInfo.value.id}`
+	}
 	if(kw.value != '')
 		url += `&keyword=${kw.value}`
 
@@ -198,6 +250,23 @@ async function loadData2(pn){
 		if(result && result.errMsg === '未登录')
 			router.push('/login')		
 	}	
+}
+
+//切换本人/科室视图
+function onViewModeChange(){
+	loadData(1)
+	loadData2(1)
+	selectedPatient.value = null
+	patientInfo.value = ''
+}
+
+//显示历史病历
+function showHistory(){
+	if(!selectedPatient.value){
+		ElMessage.warning('请先选择患者')
+		return
+	}
+	historyVisible.value = true
 }
 
 //搜索患者
