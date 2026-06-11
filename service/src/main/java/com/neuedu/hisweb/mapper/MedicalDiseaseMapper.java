@@ -4,6 +4,8 @@ package com.neuedu.hisweb.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.neuedu.hisweb.entity.MedicalDisease;
 import com.neuedu.hisweb.entity.vo.MedicalDiseaseVo;
+import org.apache.ibatis.annotations.Delete;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -29,4 +31,24 @@ public interface MedicalDiseaseMapper extends BaseMapper<MedicalDisease> {
         where m.RegistId=#{rid} and m.DiagnoseType=#{type}
     """)
     public List<MedicalDiseaseVo> getListByRid(@Param("rid") Integer rid, @Param("type") Integer type);
+
+    @Insert("""
+        INSERT INTO MedicalDisease(MedicalId, RegistId, DiseaseId, DiagnoseType, GetSiskDate, DiagnoseCate)
+        VALUES(#{medicalID}, #{registID}, #{diseaseID}, #{diagnoseType}, #{getSiskDate}, #{diagnoseCate})
+    """)
+    int insertDisease(@Param("medicalID") Integer medicalID,
+                      @Param("registID") Integer registID,
+                      @Param("diseaseID") Integer diseaseID,
+                      @Param("diagnoseType") Integer diagnoseType,
+                      @Param("getSiskDate") java.time.LocalDateTime getSiskDate,
+                      @Param("diagnoseCate") Integer diagnoseCate);
+
+    @Delete("DELETE FROM MedicalDisease WHERE ID=#{id}")
+    int deleteDisease(@Param("id") Integer id);
+
+    /**
+     * 根据挂号ID查询MedicalDisease记录，用于获取MedicalId
+     */
+    @Select("SELECT MedicalId FROM MedicalDisease WHERE RegistId=#{registID} LIMIT 1")
+    Integer getMedicalIdByRegistId(@Param("registID") Integer registID);
 }

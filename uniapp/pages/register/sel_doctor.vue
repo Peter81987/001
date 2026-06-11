@@ -126,11 +126,12 @@ const refreshDoctorList = async () => {
 const submitData = async (id) => {
     store.activeRegister.visitDate = pageData.selectDate;
     store.activeRegister.noon = pageData.currNoon;
-    store.activeRegister.userID = pageData.doctorList.find(v => v.id = id).userID;
-    store.activeRegister.realName = pageData.doctorList.find(v => v.id = id).realName;
+    const selectedDoctor = pageData.doctorList.find(v => v.id === id);
+    store.activeRegister.userID = selectedDoctor.userID;
+    store.activeRegister.realName = selectedDoctor.realName;
     store.activeRegister.registLeID = pageData.currLevel;
     store.activeRegister.timeInterval = getTimeRange();
-    store.activeRegister.registFee = pageData.doctorList.find(v => v.id = id).registFee;
+    store.activeRegister.registFee = selectedDoctor.registFee;
     store.activeRegister.schedulingId = id;
     emit('nextStep');
 }

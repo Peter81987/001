@@ -23,19 +23,17 @@ public class InterceptorConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        //注册TestInterceptor拦截器
-//        registry.addInterceptor(loginInterceptor())
-//                .excludePathPatterns("/user/login")				//添加不拦截的请求路径
-//                .excludePathPatterns("/user/logout")
-//                .excludePathPatterns("/wechat/loginByCode")
-//                .excludePathPatterns("/wechat/reg/**")
-////                .excludePathPatterns("/constant/**")
-////                .excludePathPatterns("/constantitem/**")
-//                .addPathPatterns("/**");						//添加需要拦截的路径
+        //注册LoginInterceptor拦截器
+        registry.addInterceptor(loginInterceptor())
+                .excludePathPatterns("/user/login")				//添加不拦截的请求路径
+                .excludePathPatterns("/user/logout")
+                .excludePathPatterns("/wechat/loginByCode")
+                .excludePathPatterns("/wechat/reg/**")
+                .addPathPatterns("/**");						//添加需要拦截的路径
     }
 
-//    @Bean
-//    public LoginInterceptor loginInterceptor(){
-//        return new LoginInterceptor();
-//    }
+    @Bean
+    public LoginInterceptor loginInterceptor(){
+        return new LoginInterceptor();
+    }
 }

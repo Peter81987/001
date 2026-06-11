@@ -29,6 +29,7 @@ import java.util.Map;
 @Service
 public class MedicalRecordServiceImpl extends ServiceImpl<MedicalRecordMapper, MedicalRecord> implements IMedicalRecordService {
 
+    @Autowired
     private MedicalDiseaseMapper medicalDiseaseMapper;
     @Autowired
     private RegisterMapper registerMapper;
@@ -38,57 +39,34 @@ public class MedicalRecordServiceImpl extends ServiceImpl<MedicalRecordMapper, M
         return getBaseMapper().getOneByRid(rid);
     }
 
+    @Override
+    public boolean saveMedicalRecord(MedicalRecord medicalRecord) {
+        // 根据registID查询是否已有病历
+        LambdaQueryWrapper<MedicalRecord> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(MedicalRecord::getRegistID, medicalRecord.getRegistID());
+        MedicalRecord existing = getBaseMapper().selectOne(wrapper);
 
-//    @Override
-//    public MedicalRecordVo getOne(Integer rid, Integer type) {
-//        MedicalRecordVo medicalRecord= getBaseMapper().getOne(rid);
-//        if (medicalRecord!=null){
-//          List<MedicalDiseaseVo> medicalDiseases=medicalDiseaseMapper.getListByRid(rid,type);
-//          medicalRecord.setMedicalDiseases(medicalDiseases);
-//        }
-//        return medicalRecord;
-//    }
+        int rs;
+        if (existing != null) {
+            medicalRecord.setId(existing.getId());
+            rs = getBaseMapper().updateById(medicalRecord);
+        } else {
+            rs = getBaseMapper().insert(medicalRecord);
+        }
 
+        // 如果是"提交"(caseState=2)，改变患者状态为"已看诊"
+        if (medicalRecord.getCaseState() != null && medicalRecord.getCaseState() == 2) {
+            registerMapper.updateVisitState(medicalRecord.getRegistID(), 2);
+        }
 
+        return rs > 0;
+    }
 
-//    public Boolean saveMedicalRecord(MedicalRecordVo medicalRecord) {
-//        int num=0;
-//        if(medicalRecord!=null) {
-//            //更新病历信息
-//            num += this.saveOrUpdate(medicalRecord);
-//            //更新诊断信息
-//            if(medicalRecord.getMedicalDiseases()!=null
-//                    &&medicalRecord.getMedicalDiseases().size()>0) {
-//                //删除历史诊断信息
-//                LambdaQueryWrapper<MedicalDiseaseVo> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-//                lambdaQueryWrapper.eq(MedicalDiseaseVo::getRegistID, medicalRecord.getRegistID())
-//                        .eq(MedicalDiseaseVo::getDiagnoseCate, 1);
-////                num += medicalDiseaseMapper.delete(lambdaQueryWrapper);
-////
-////                //批量添加新的诊断信息
-////                num += medicalDiseaseMapper.insertBatchSomeColumn(medicalRecord.getMedicalDiseases());
-//            }
-//        }
-//        //如果是“提交”，改变患者状态为"已经诊断"
-//        if("2".equals(medicalRecord.getCaseState())){
-//            num += registerMapper.updateVisitState(medicalRecord.getRegistID(),2);
-//        }
-//        return num>0?true:false;
-//    }
-
-//    public int saveMedicalRecord(MedicalRecord medicalRecord){
-//        LambdaQueryWrapper<MedicalRecord> wrapper = new LambdaQueryWrapper<>();
-//        wrapper.eq(MedicalRecord::getRegistID, medicalRecord.getRegistID());
-//        MedicalRecordVo mr = this.getBaseMapper().selectOne(wrapper);
-//        int rs=0;
-//
-//        if(mr!=null) {
-//            medicalRecord.setId(mr.getId());
-//            rs= this.getBaseMapper().updateById(medicalRecord);
-//        }else {
-//            rs = this.getBaseMapper().insert(medicalRecord);
-//        }
-//        return rs;
-//    }
+    @Override
+    public boolean completeVisit(Integer registID) {
+        // 诊毕：更新挂号记录状态为已看诊(2)
+        int rs = registerMapper.updateVisitState(registID, 2);
+        return rs > 0;
+    }
 
 }
