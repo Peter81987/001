@@ -31,6 +31,7 @@ import java.util.Date;
  */
 @RestController
 @RequestMapping("/medicalcard")
+@CrossOrigin
 public class MedicalCardController {
     @Autowired
     private IMedicalCardService iService;

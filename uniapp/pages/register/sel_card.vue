@@ -44,14 +44,15 @@ const submit = () => {
         })
         return;
     }
+    const selectedCard = pageData.cardList.find(v => v.id === pageData.activeCard);
     store.activeRegister.medicalCardId = pageData.activeCard;
-    store.activeRegister.cardNo = pageData.cardList.find(v => v.id = pageData.activeCard).cardNo;
-    store.activeRegister.cardGender = store.genderDic.find((item) => item.id === pageData.cardList.find(v => v.id = pageData.activeCard).gender).name;;
-    store.activeRegister.cardName = pageData.cardList.find(v => v.id = pageData.activeCard).realname;
-    store.activeRegister.cardIdnumber = pageData.cardList.find(v => v.id = pageData.activeCard).idnumber;
-    store.activeRegister.age = getAge(pageData.cardList.find(v => v.id = pageData.activeCard).birthdate)
+    store.activeRegister.cardNo = selectedCard.cardNo;
+    store.activeRegister.cardGender = store.genderDic.find((item) => item.id === selectedCard.gender).name;
+    store.activeRegister.cardName = selectedCard.realname;
+    store.activeRegister.cardIdnumber = selectedCard.idnumber;
+    store.activeRegister.age = getAge(selectedCard.birthdate)
     store.activeRegister.ageType = '岁'
-    store.activeRegister.settleID = pageData.cardList.find(v => v.id = pageData.activeCard).cardtype;
+    store.activeRegister.settleID = selectedCard.cardtype;
     pageData.activeCard = '';
     emit('nextStep');
 }

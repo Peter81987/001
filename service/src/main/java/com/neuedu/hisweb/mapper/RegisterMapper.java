@@ -47,7 +47,7 @@ public interface RegisterMapper extends BaseMapper<Register> {
                             and date(r.visitDate)=#{regDate,jdbcType=VARCHAR}
                         </if>
                          <if test='keyword != null and keyword!=""'>
-                            and (m.idnumber` like CONCAT(CONCAT('%', #{keyword,jdbcType=VARCHAR}), '%')
+                            and (m.idnumber like CONCAT(CONCAT('%', #{keyword,jdbcType=VARCHAR}), '%')
                             or m.RealName like CONCAT(CONCAT('%', #{keyword,jdbcType=VARCHAR}), '%')
                             or m.phone like CONCAT(CONCAT('%', #{keyword,jdbcType=VARCHAR}), '%')
                             or r.CaseNumber like CONCAT(CONCAT('%', #{keyword,jdbcType=VARCHAR}), '%'))
@@ -62,10 +62,17 @@ public interface RegisterMapper extends BaseMapper<Register> {
 
     @Select("""
             <script>
-               select CaseNumber from Register order by id desc limit 0,1
+               select COALESCE(MAX(CAST(CaseNumber AS UNSIGNED)), 0) from Register
             </script>
             """)
     public Integer getMaxCaseNumber();
+
+    @Select("""
+            <script>
+               select CaseNumber from Register where MedicalCardId = #{medicalCardId} order by id desc limit 1
+            </script>
+            """)
+    public String getCaseNumberByMedicalCardId(Integer medicalCardId);
 
     @Update("update register set VisitState=#{state} where id=#{id}")
     public int updateVisitState(Integer id,Integer state);
