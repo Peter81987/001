@@ -120,14 +120,18 @@
 				<el-tag size="small">已开立处方</el-tag>
 			</el-row>
 			<el-table :data="savedPrescriptions" style="width:100%" size="small" border max-height="200">
-				<el-table-column prop="invoiceID" label="处方号" width="80" />
+				<el-table-column prop="invoiceID" label="处方号" width="80">
+					<template #default="scope">
+						{{ scope.row.invoiceID || '待收费' }}
+					</template>
+				</el-table-column>
 				<el-table-column prop="name" label="药品" />
 				<el-table-column prop="amount" label="数量" width="60" />
 				<el-table-column prop="price" label="单价" width="60" />
 				<el-table-column prop="state" label="状态" width="80">
 					<template #default="scope">
-						<el-tag size="mini" :type="scope.row.state == 7 ? 'danger' : 'success'">
-							{{ scope.row.state == 7 ? '已作废' : '暂存' }}
+						<el-tag size="mini" :type="scope.row.invoiceID > 0 ? 'success' : 'warning'">
+							{{ scope.row.invoiceID > 0 ? '已收费' : '暂存' }}
 						</el-tag>
 					</template>
 				</el-table-column>
@@ -309,25 +313,13 @@ async function loadSavedPrescriptions(rid) {
 		const response = await fetchData(`/neudoc/prescription/list?registID=${rid}&itemType=2`)
 		if (response && response.result) {
 			const items = response.data || []
-			const grouped = {}
-			items.forEach(item => {
-				if (!grouped[item.invoiceID]) {
-					grouped[item.invoiceID] = []
-				}
-				grouped[item.invoiceID].push(item)
-			})
-			const flatList = []
-			Object.keys(grouped).forEach(invoiceId => {
-				grouped[invoiceId].forEach(item => {
-					flatList.push({
-						invoiceID: item.invoiceID,
-						name: item.name,
-						amount: item.amount,
-						price: item.price,
-						state: 3
-					})
-				})
-			})
+			const flatList = items.map(item => ({
+				invoiceID: item.invoiceID,
+				name: item.name,
+				amount: item.amount,
+				price: item.price,
+				createtime: item.createtime
+			}))
 			savedPrescriptions.value = flatList
 		}
 	} catch (err) {
