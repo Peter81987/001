@@ -36,9 +36,14 @@ public class RegisterController {
 
     @PostMapping("/add")
     public JsonResult<Register> addUser(@RequestBody RegParam param){
-        boolean rs= iService.saveRegister(param);
-        if(rs)return new JsonResult<Register>(param.getRegister());
-        else return new JsonResult<>("添加失败");
+        try {
+            boolean rs= iService.saveRegister(param);
+            if(rs)return new JsonResult<Register>(param.getRegister());
+            else return new JsonResult<>("添加失败");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new JsonResult<>("服务器错误: " + e.getMessage());
+        }
     }
 
 

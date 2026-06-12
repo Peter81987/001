@@ -47,6 +47,14 @@
 			<el-input type="textarea" :rows="2" v-model="medicalRecord.physique" 
 				:disabled="isSaved" placeholder="请输入体格检查"></el-input>
 		</el-form-item>
+		<el-form-item label="检查建议" prop="proposal">
+			<el-input type="textarea" :rows="2" v-model="medicalRecord.proposal" 
+				:disabled="isSaved" placeholder="请输入检查建议"></el-input>
+		</el-form-item>
+		<el-form-item label="注意事项" prop="careful">
+			<el-input type="textarea" :rows="2" v-model="medicalRecord.careful" 
+				:disabled="isSaved" placeholder="请输入注意事项"></el-input>
+		</el-form-item>
 		
 		<!-- 评估/诊断区域 -->
 		<el-row style="margin-top: 15px;">
@@ -66,6 +74,27 @@
 					</el-col>
 				</el-row>
 				<el-table :data="diseaseList" style="width:100%" @selection-change="handleDiseaseSelection" size="small" border>
+					<el-table-column type="selection" width="40" />
+					<el-table-column prop="diseaseICD" label="ICD编码" width="120" align="center" />
+					<el-table-column prop="diseaseName" label="名称" align="center" />
+					<el-table-column prop="getSiskDate" label="发病时间" width="180" align="center" />
+				</el-table>
+			</el-col>
+		</el-row>
+
+		<!-- 中医诊断区域 -->
+		<el-row style="margin-top: 10px;">
+			<el-col :span="24">
+				<el-row style="margin-bottom: 5px;">
+					<el-col :span="6" style="text-align: left;">
+						<el-tag size="small" type="info">中医诊断</el-tag>
+					</el-col>
+					<el-col :span="18" style="text-align: right;">
+						<el-button size="small" type="danger" @click="delTcmDiagnosis" :disabled="isSaved">删除</el-button>
+						<el-button size="small" type="primary" @click="showTcmDiseaseDialog" :disabled="isSaved">增加</el-button>
+					</el-col>
+				</el-row>
+				<el-table :data="tcmDiseaseList" style="width:100%" @selection-change="handleTcmDiseaseSelection" size="small" border>
 					<el-table-column type="selection" width="40" />
 					<el-table-column prop="diseaseICD" label="ICD编码" width="120" align="center" />
 					<el-table-column prop="diseaseName" label="名称" align="center" />
@@ -95,6 +124,29 @@
 		<div style="margin-top: 10px; text-align: right;">
 			<el-button @click="diseaseDialogVisible = false">取消</el-button>
 			<el-button type="primary" @click="confirmAddDisease" :disabled="!selectedDisease">确定</el-button>
+		</div>
+	</el-dialog>
+
+	<!-- 中医诊断搜索弹窗 -->
+	<el-dialog title="选择中医疾病" v-model="tcmDiseaseDialogVisible" width="70%">
+		<el-row :gutter="10" style="margin-bottom: 10px;">
+			<el-col :span="8">
+				<el-input v-model="tcmDiseaseKeyword" placeholder="输入疾病编码或名称搜索" @keyup.enter="searchTcmDisease" clearable />
+			</el-col>
+			<el-col :span="4">
+				<el-button type="primary" @click="searchTcmDisease">查询</el-button>
+			</el-col>
+		</el-row>
+		<el-table :data="tcmDiseaseSearchResult" style="width:100%" size="small" border
+			highlight-current-row @row-click="handleTcmDiseaseRowClick">
+			<el-table-column prop="diseaseCode" label="疾病编码" width="120" align="center" />
+			<el-table-column prop="diseaseName" label="疾病名称" align="center" />
+			<el-table-column prop="diseaseICD" label="ICD编码" width="150" align="center" />
+			<el-table-column prop="diseCategoryName" label="疾病分类" width="120" align="center" />
+		</el-table>
+		<div style="margin-top: 10px; text-align: right;">
+			<el-button @click="tcmDiseaseDialogVisible = false">取消</el-button>
+			<el-button type="primary" @click="confirmAddTcmDisease" :disabled="!selectedTcmDisease">确定</el-button>
 		</div>
 	</el-dialog>
 </el-main>
@@ -144,11 +196,21 @@ const medicalRecord = ref({
 const diseaseList = ref([])
 const selectedDiseases = ref([]) // 表格勾选的诊断行
 
+// 中医诊断列表
+const tcmDiseaseList = ref([])
+const selectedTcmDiseases = ref([])
+
 // 疾病搜索弹窗
 const diseaseDialogVisible = ref(false)
 const diseaseKeyword = ref('')
 const diseaseSearchResult = ref([])
 const selectedDisease = ref(null) // 弹窗中选中的疾病
+
+// 中医诊断弹窗
+const tcmDiseaseDialogVisible = ref(false)
+const tcmDiseaseKeyword = ref('')
+const tcmDiseaseSearchResult = ref([])
+const selectedTcmDisease = ref(null)
 
 // 表单验证规则
 const formRules = {
@@ -161,9 +223,11 @@ watch(() => props.registID, (newVal) => {
 	if (newVal) {
 		loadMedicalRecord(newVal)
 		loadDiseaseList(newVal)
+		loadTcmDiseaseList(newVal)
 	} else {
 		resetForm()
 		diseaseList.value = []
+		tcmDiseaseList.value = []
 	}
 }, { immediate: true })
 
@@ -201,9 +265,29 @@ async function loadDiseaseList(rid) {
 	}
 }
 
+// 加载中医诊断列表
+async function loadTcmDiseaseList(rid) {
+	try {
+		const response = await fetchData(`/neudoc/disease/list?registID=${rid}&type=2`)
+		if (response && response.result) {
+			tcmDiseaseList.value = response.data || []
+		} else {
+			tcmDiseaseList.value = []
+		}
+	} catch (err) {
+		console.error('加载中医诊断列表失败', err)
+		tcmDiseaseList.value = []
+	}
+}
+
 // 诊断表格勾选
 function handleDiseaseSelection(selection) {
 	selectedDiseases.value = selection
+}
+
+// 中医诊断表格勾选
+function handleTcmDiseaseSelection(selection) {
+	selectedTcmDiseases.value = selection
 }
 
 // 打开疾病搜索弹窗
@@ -306,6 +390,104 @@ async function delDiagnosis() {
 	}).catch(() => {})
 }
 
+// 打开中医诊断搜索弹窗
+function showTcmDiseaseDialog() {
+	tcmDiseaseKeyword.value = ''
+	tcmDiseaseSearchResult.value = []
+	selectedTcmDisease.value = null
+	tcmDiseaseDialogVisible.value = true
+}
+
+// 搜索中医疾病
+async function searchTcmDisease() {
+	if (!tcmDiseaseKeyword.value) {
+		ElMessage.warning('请输入搜索关键词')
+		return
+	}
+	try {
+		const response = await fetchData(`/disease/page?count=50&pn=1&keyword=${tcmDiseaseKeyword.value}`)
+		if (response && response.result) {
+			tcmDiseaseSearchResult.value = response.data.records || []
+		}
+	} catch (err) {
+		console.error('搜索疾病失败', err)
+	}
+}
+
+// 弹窗中点击中医疾病行
+function handleTcmDiseaseRowClick(row) {
+	selectedTcmDisease.value = row
+}
+
+// 确认添加中医诊断
+async function confirmAddTcmDisease() {
+	if (!selectedTcmDisease.value) {
+		ElMessage.warning('请先选择一个疾病')
+		return
+	}
+	if (!props.registID) {
+		ElMessage.warning('请先选择待诊患者')
+		return
+	}
+	try {
+		if (!medicalRecord.value.id) {
+			if (!medicalRecord.value.readme) {
+				medicalRecord.value.readme = '待补充'
+			}
+			medicalRecord.value.registID = props.registID
+			medicalRecord.value.caseState = 1
+			const saveResp = await postReq('/neudoc/saveTemp', medicalRecord.value)
+			if (saveResp.data.result && saveResp.data.data && saveResp.data.data.id) {
+				medicalRecord.value.id = saveResp.data.data.id
+			} else {
+				ElMessageBox.alert('添加诊断前需要先保存病历，但暂存失败：' + (saveResp.data.errMsg || ''), '提示', {})
+				return
+			}
+		}
+		const param = {
+			medicalID: medicalRecord.value.id,
+			registID: props.registID,
+			diseaseID: selectedTcmDisease.value.id,
+			diagnoseType: 2, // 中医
+			diagnoseCate: 1 // 初诊
+		}
+		const resp = await postReq('/neudoc/disease/add', param)
+		if (resp.data.result) {
+			ElMessage.success('添加中医诊断成功')
+			tcmDiseaseDialogVisible.value = false
+			loadTcmDiseaseList(props.registID)
+		} else {
+			ElMessageBox.alert(resp.data.errMsg || '添加中医诊断失败', '提示', {})
+		}
+	} catch (err) {
+		console.error('添加中医诊断异常', err)
+		ElMessageBox.alert('添加中医诊断失败：' + (err.response?.data?.errMsg || err.message || '请检查后端是否已重启'), '提示', {})
+	}
+}
+
+// 删除中医诊断
+async function delTcmDiagnosis() {
+	if (selectedTcmDiseases.value.length === 0) {
+		ElMessage.warning('请先选择要删除的中医诊断')
+		return
+	}
+	ElMessageBox.confirm('确认删除选中的中医诊断？', '提示', {
+		confirmButtonText: '确定',
+		cancelButtonText: '取消',
+		type: 'warning'
+	}).then(async () => {
+		try {
+			for (const d of selectedTcmDiseases.value) {
+				await postReq('/neudoc/disease/del?id=' + d.id, null)
+			}
+			ElMessage.success('删除成功')
+			loadTcmDiseaseList(props.registID)
+		} catch (err) {
+			ElMessageBox.alert('删除中医诊断失败', '提示', {})
+		}
+	}).catch(() => {})
+}
+
 // 暂存
 async function saveTemp() {
 	if (!props.registID) {
@@ -391,6 +573,7 @@ function refreshData() {
 	if (props.registID) {
 		loadMedicalRecord(props.registID)
 		loadDiseaseList(props.registID)
+		loadTcmDiseaseList(props.registID)
 	}
 }
 

@@ -38,12 +38,14 @@ public class PrescriptionController {
      */
     @GetMapping("/list")
     public JsonResult<List<Patientcosts>> getList(@RequestParam Integer registID,
-                                                   @RequestParam(defaultValue = "2") Integer itemType) {
+                                                   @RequestParam(defaultValue = "2") Integer itemType,
+                                                   @RequestParam(required = false) Integer drugType) {
         com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Patientcosts> wrapper =
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
         wrapper.eq(Patientcosts::getRegistID, registID)
                .eq(Patientcosts::getItemType, itemType)
-               .isNull(Patientcosts::getBackID);
+               .isNull(Patientcosts::getBackID)
+               .orderByDesc(Patientcosts::getCreatetime);
         List<Patientcosts> list = patientcostsMapper.selectList(wrapper);
         JsonResult<List<Patientcosts>> result = new JsonResult<>();
         result.setResult(true);
@@ -52,14 +54,13 @@ public class PrescriptionController {
     }
 
     /**
-     * 开立处方：批量保存药品到Patientcosts，并创建Invoice
-     * 请求体: { registID, feeType, items: [{itemID, name, price, amount, deptID}, ...] }
+     * 开立处方：批量保存药品到Patientcosts，invoiceID留空（待挂号员收费时再关联）
+     * 请求体: { registID, items: [{itemID, name, price, amount, deptID}, ...] }
      */
     @PostMapping("/save")
     public JsonResult<String> savePrescription(@RequestBody Map<String, Object> params) {
         try {
             Integer registID = (Integer) params.get("registID");
-            Integer feeType = params.get("feeType") != null ? (Integer) params.get("feeType") : 1;
             List<Map<String, Object>> items = (List<Map<String, Object>>) params.get("items");
 
             if (registID == null || items == null || items.isEmpty()) {
@@ -69,31 +70,12 @@ public class PrescriptionController {
             SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             String dateStr = df.format(new Date());
 
-            // 计算总金额
-            double totalMoney = 0;
-            for (Map<String, Object> item : items) {
-                double price = item.get("price") != null ? Double.parseDouble(item.get("price").toString()) : 0;
-                double amount = item.get("amount") != null ? Double.parseDouble(item.get("amount").toString()) : 1;
-                totalMoney += price * amount;
-            }
-
             // 获取当前登录用户ID
             Integer userId = null;
             Object loginUser = UserUtils.getLoginUser();
             if (loginUser != null) {
                 userId = ((com.neuedu.hisweb.entity.User) loginUser).getId();
             }
-
-            // 创建发票
-            Invoice invoice = new Invoice();
-            invoice.setInvoiceNum(Utils.getInvoiceNum());
-            invoice.setMoney(totalMoney);
-            invoice.setState(3); // 正常状态
-            invoice.setCreationTime(dateStr);
-            invoice.setRegistID(registID);
-            invoice.setFeeType(feeType);
-            invoice.setUserID(userId);
-            invoiceMapper.insert(invoice);
 
             // 查询挂号记录获取科室ID作为药品的默认执行科室
             Integer defaultDeptID = null;
@@ -102,32 +84,33 @@ public class PrescriptionController {
                 defaultDeptID = reg.getDeptID();
             }
 
-            // 保存每个药品到Patientcosts
+            // 保存每个药品到Patientcosts，invoiceID 为 null 表示未收费
             int rs = 0;
             for (Map<String, Object> item : items) {
                 Patientcosts pc = new Patientcosts();
                 pc.setRegistID(registID);
-                pc.setInvoiceID(invoice.getId());
+                // invoiceID = 0 表示未收费，挂号员收费后更新为真实发票ID
+                pc.setInvoiceID(0);
                 pc.setItemID(item.get("itemID") != null ? Integer.parseInt(item.get("itemID").toString()) : null);
                 pc.setItemType(2); // 药品
                 pc.setName(item.get("name") != null ? item.get("name").toString() : "");
                 pc.setPrice(item.get("price") != null ? Double.parseDouble(item.get("price").toString()) : 0);
                 pc.setAmount(item.get("amount") != null ? Double.parseDouble(item.get("amount").toString()) : 1);
-                // deptID：优先用传入值，否则用挂号科室
                 Integer deptID = item.get("deptID") != null ? Integer.parseInt(item.get("deptID").toString()) : null;
                 pc.setDeptID(deptID != null ? deptID : defaultDeptID);
                 pc.setCreatetime(dateStr);
                 pc.setCreateOperID(userId);
+                // 初始状态为未收费，给 NOT NULL 字段赋默认值，收费时由 cashier 更新
                 pc.setPayTime(dateStr);
-                pc.setRegisterID(userId);
-                pc.setFeeType(feeType);
+                pc.setRegisterID(0);
+                pc.setFeeType(reg != null ? reg.getSettleID() : 1);
                 rs += patientcostsMapper.insert(pc);
             }
 
             if (rs > 0) {
                 JsonResult<String> result = new JsonResult<>();
                 result.setResult(true);
-                result.setData("处方开立成功，金额：" + String.format("%.2f", totalMoney) + "元");
+                result.setData("处方开立成功，共 " + rs + " 条药品记录，等待挂号员收费");
                 return result;
             } else {
                 return new JsonResult<>("处方开立失败");
@@ -209,5 +192,22 @@ public class PrescriptionController {
         } catch (Exception e) {
             return new JsonResult<>("作废异常：" + e.getMessage());
         }
+    }
+
+    /**
+     * 医生端费用查询：查询某挂号记录下所有费用（含已收费/未收费）
+     */
+    @GetMapping("/costquery")
+    public JsonResult<List<Patientcosts>> costQuery(@RequestParam Integer registID) {
+        com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Patientcosts> wrapper =
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+        wrapper.eq(Patientcosts::getRegistID, registID)
+               .isNull(Patientcosts::getBackID)
+               .orderByDesc(Patientcosts::getCreatetime);
+        List<Patientcosts> list = patientcostsMapper.selectList(wrapper);
+        JsonResult<List<Patientcosts>> result = new JsonResult<>();
+        result.setResult(true);
+        result.setData(list);
+        return result;
     }
 }

@@ -37,4 +37,30 @@ public interface DrugsMapper extends BaseMapper<Drugs> {
         LIMIT #{limit}
     """)
     List<Map<String, Object>> searchDrugs(@Param("keyword") String keyword, @Param("limit") int limit);
+
+    /**
+     * 查询常用草药（中草药），取前20条
+     * DrugsTypeID: 103=中草药
+     */
+    @Select("""
+        SELECT ID, DrugsCode, DrugsName, DrugsFormat, DrugsUnit, DrugsPrice, DrugsTypeID, MnemonicCode
+        FROM drugs
+        WHERE DelMark=1 AND DrugsTypeID = 103
+        ORDER BY ID
+        LIMIT #{limit}
+    """)
+    List<Map<String, Object>> selectCommonHerbal(@Param("limit") int limit);
+
+    /**
+     * 搜索草药（中草药）
+     */
+    @Select("""
+        SELECT ID, DrugsCode, DrugsName, DrugsFormat, DrugsUnit, DrugsPrice, DrugsTypeID, MnemonicCode
+        FROM drugs
+        WHERE DelMark=1 AND DrugsTypeID = 103
+        AND (DrugsName LIKE CONCAT('%', #{keyword}, '%') OR MnemonicCode LIKE CONCAT('%', #{keyword}, '%') OR DrugsCode LIKE CONCAT('%', #{keyword}, '%'))
+        ORDER BY ID
+        LIMIT #{limit}
+    """)
+    List<Map<String, Object>> searchHerbal(@Param("keyword") String keyword, @Param("limit") int limit);
 }

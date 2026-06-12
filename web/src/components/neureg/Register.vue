@@ -249,7 +249,7 @@
 <script setup>
 import { ref,onMounted } from 'vue'
 import { fetchData,postReq } from '../../utils/api'
-import { ElMessageBox,ElTable } from 'element-plus'
+import { ElMessageBox,ElMessage,ElTable } from 'element-plus'
 import { formatDate,getAge,getTimeRange } from '../../utils/utils.js'
 import router from '../../router';
 //导入用户仓库
@@ -290,6 +290,8 @@ const pageSizes=[10,20,30,50]
 const reg=([])
 //被医生
 const doc=([])
+//无排班手动挂号模式
+const manualMode=ref(false)
 
 //编辑框是否显示
 const addDialogVisible = ref(false)
@@ -414,17 +416,52 @@ async function loadSchedulingData(pn){
   }
 
   let url=`/scheduling/page?count=100&pn=${pn}&start=${sdate}&end=${sdate}`
-  if(user!='')
+  if(user.value!='')
     url+=`&userId=${user.value}`
-  if(regLevel!='')
+  if(regLevel.value!='')
     url+=`&regLevel=${regLevel.value}`
-  if(date.getHours()>12){
-    url+=`&noon=下午`
-  }
+  if(dept.value!='')
+    url+=`&deptId=${dept.value}`
   const result = await fetchData(url,null);
   if(result.result){
     plans.value = result.data
     loading2.value=false
+    manualMode.value = false
+
+    // 如果排班为空，但顶部已选了医生/科室/号别，启用无排班挂号模式
+    if ((!plans.value.records || plans.value.records.length === 0) && user.value && dept.value && regLevel.value) {
+      manualMode.value = true
+      const now = new Date()
+      const noonStr = now.getHours() > 12 ? '下午' : '上午'
+      const selectedLevel = regLevels.value.records ? regLevels.value.records.find(item => item.id === regLevel.value) : null
+      const selectedUser = users.value ? users.value.find(u => u.id === user.value) : null
+
+      // 自动填充表单
+      regForm.value.visitDate = now
+      regForm.value.noon = noonStr
+      regForm.value.registLevel = regLevel.value
+      regForm.value.doctor = user.value
+      regForm.value.department = dept.value
+      regForm.value.fee = selectedLevel ? selectedLevel.registFee : 0
+      regForm.value.initialNum = selectedLevel ? selectedLevel.registQuota : 0
+      regForm.value.usedNum = 0
+
+      // 构造虚拟排班记录用于提交
+      doc.value = [{
+        schedDate: sdate,
+        noon: noonStr,
+        deptID: dept.value,
+        userID: user.value,
+        registlevelId: regLevel.value,
+        registFee: selectedLevel ? selectedLevel.registFee : 0,
+        registQuota: selectedLevel ? selectedLevel.registQuota : 0,
+        regNum: 0,
+        realName: selectedUser ? selectedUser.realName : '',
+        id: null
+      }]
+
+      ElMessage.warning('当前日期该医生暂无排班，已启用无排班挂号模式，可直接点击挂号')
+    }
   }else{
     if(result.errMsg=='未登录')
       router.push('/login')
@@ -453,7 +490,7 @@ function save(){
     ElMessageBox.alert('请选择挂号就诊卡', '提示',{})
     return;
   }
-  if(doc.value==null || doc.value.length==0){
+  if((doc.value==null || doc.value.length==0) && !manualMode.value){
     ElMessageBox.alert('请选择挂号信息', '提示',{})
     return;
   }
@@ -500,11 +537,14 @@ function save(){
           resetForm()
         })
       }else{
-        if(result.errMsg=='未登录')
+        if(resp.data.errMsg=='未登录')
           router.push('/login')
-
-        ElMessageBox.alert(resp.data.errMsg, '提示',{})
+        else
+          ElMessageBox.alert(resp.data.errMsg || '挂号失败', '提示',{})
       }
+    }).catch(err => {
+      console.error('挂号请求异常:', err)
+      ElMessageBox.alert('挂号请求失败，请检查网络或后端服务', '提示',{})
     })
   })
 }
@@ -572,6 +612,7 @@ function handleSelectionReg(selection,row){
 
 function handleSelectionChangeDoc(val){
   doc.value=val
+  manualMode.value = false
   // 自动填充医生、科室、时间等信息到表单
   if(val && val.length > 0){
     const schedule = val[0]
