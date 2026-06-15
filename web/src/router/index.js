@@ -143,6 +143,33 @@ const router = createRouter({
 	  
 	  ]
 	},
+	{
+	  path: '/home',
+	  name: '医技医生',
+	  role:173,
+	  component: defineAsyncComponent(() => import(`../components/home.vue`)),
+	  meta: {title: '医技医生'},
+	  children:[
+		  {
+			path:'/techCheck',
+			name:'患者检查',
+			component:defineAsyncComponent(() => import(`../components/neutech/TechWorkstation.vue`)),
+			meta: {title: '患者检查', recordType:1}
+		  },
+		  {
+			path:'/techTest',
+			name:'患者检验',
+			component:defineAsyncComponent(() => import(`../components/neutech/TechWorkstation.vue`)),
+			meta: {title: '患者检验', recordType:2}
+		  },
+		  {
+			path:'/techTreat',
+			name:'患者处置',
+			component:defineAsyncComponent(() => import(`../components/neutech/TechWorkstation.vue`)),
+			meta: {title: '患者处置', recordType:3}
+		  }
+	  ]
+	},
    
   ]
 })

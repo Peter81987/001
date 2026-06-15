@@ -1,10 +1,12 @@
 package com.neuedu.hisweb.controller.neureg;
 
+import com.neuedu.hisweb.entity.Checkapply;
 import com.neuedu.hisweb.entity.Invoice;
 import com.neuedu.hisweb.entity.JsonResult;
 import com.neuedu.hisweb.entity.MedicalCard;
 import com.neuedu.hisweb.entity.Patientcosts;
 import com.neuedu.hisweb.entity.Register;
+import com.neuedu.hisweb.mapper.CheckapplyMapper;
 import com.neuedu.hisweb.mapper.InvoiceMapper;
 import com.neuedu.hisweb.mapper.MedicalCardMapper;
 import com.neuedu.hisweb.mapper.PatientcostsMapper;
@@ -32,6 +34,9 @@ public class PatientcostsController {
 
     @Autowired
     private PatientcostsMapper patientcostsMapper;
+
+    @Autowired
+    private CheckapplyMapper checkapplyMapper;
 
     @Autowired
     private RegisterMapper registerMapper;
@@ -170,6 +175,18 @@ public class PatientcostsController {
                     pc.setRegisterID(userId);
                     pc.setFeeType(feeType);
                     patientcostsMapper.updateById(pc);
+
+                    // 同时更新 checkapply 状态为已缴费（state=2），用于医技工作站
+                    com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Checkapply> caWrapper =
+                            new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+                    caWrapper.eq(Checkapply::getRegistID, register.getId())
+                             .eq(Checkapply::getItemID, pc.getItemID())
+                             .eq(Checkapply::getState, 1);
+                    Checkapply ca = checkapplyMapper.selectOne(caWrapper);
+                    if (ca != null) {
+                        ca.setState(2); // 2-已缴费/待执行
+                        checkapplyMapper.updateById(ca);
+                    }
                 }
             }
 

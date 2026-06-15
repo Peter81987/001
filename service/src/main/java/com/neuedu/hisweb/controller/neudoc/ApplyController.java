@@ -4,6 +4,8 @@ import com.neuedu.hisweb.entity.JsonResult;
 import com.neuedu.hisweb.entity.Checkrelation;
 import com.neuedu.hisweb.entity.Checktemplate;
 import com.neuedu.hisweb.entity.Patientcosts;
+import com.neuedu.hisweb.entity.Checkapply;
+import com.neuedu.hisweb.mapper.CheckapplyMapper;
 import com.neuedu.hisweb.mapper.CheckrelationMapper;
 import com.neuedu.hisweb.mapper.ChecktemplateMapper;
 import com.neuedu.hisweb.mapper.PatientcostsMapper;
@@ -31,6 +33,9 @@ public class ApplyController {
 
     @Autowired
     private ChecktemplateMapper checktemplateMapper;
+
+    @Autowired
+    private CheckapplyMapper checkapplyMapper;
 
     @Autowired
     private CheckrelationMapper checkrelationMapper;
@@ -115,9 +120,11 @@ public class ApplyController {
                 Patientcosts pc = new Patientcosts();
                 pc.setRegistID(registID);
                 pc.setInvoiceID(0);
-                pc.setItemID(item.get("itemID") != null ? Integer.parseInt(item.get("itemID").toString()) : null);
+                Integer itemID = item.get("itemID") != null ? Integer.parseInt(item.get("itemID").toString()) : null;
+                pc.setItemID(itemID);
                 pc.setItemType(1); // 非药品
-                pc.setName(item.get("name") != null ? item.get("name").toString() : "");
+                String itemName = item.get("name") != null ? item.get("name").toString() : "";
+                pc.setName(itemName);
                 pc.setPrice(item.get("price") != null ? Double.parseDouble(item.get("price").toString()) : 0);
                 pc.setAmount(item.get("amount") != null ? Double.parseDouble(item.get("amount").toString()) : 1);
                 Integer deptID = item.get("deptID") != null ? Integer.parseInt(item.get("deptID").toString()) : null;
@@ -128,6 +135,28 @@ public class ApplyController {
                 pc.setRegisterID(0);
                 pc.setFeeType(reg != null ? reg.getSettleID() : 1);
                 rs += patientcostsMapper.insert(pc);
+
+                // 同时插入 checkapply 表，用于医技工作站流程跟踪
+                Checkapply ca = new Checkapply();
+                ca.setMedicalID(reg != null ? reg.getId() : registID);
+                ca.setRegistID(registID);
+                ca.setItemID(itemID);
+                ca.setName(itemName);
+                ca.setObjective(item.get("purpose") != null ? item.get("purpose").toString() : null);
+                ca.setPosition(item.get("checkPart") != null ? item.get("checkPart").toString() : null);
+                Object urgentObj = item.get("urgent");
+                ca.setIsUrgent(urgentObj != null && (Boolean.parseBoolean(urgentObj.toString()) || "1".equals(urgentObj.toString())) ? 1 : 0);
+                ca.setNum(item.get("amount") != null ? Integer.parseInt(item.get("amount").toString()) : 1);
+                ca.setCreationTime(dateStr);
+                ca.setDoctorID(userId);
+                ca.setCheckOperID(0);
+                ca.setResultOperID(0);
+                ca.setState(1); // 1-已开立/待缴费
+                // 从请求参数中获取 applyType，若未传则默认1（检查）
+                Object applyTypeObj = params.get("applyType");
+                Integer recordType = applyTypeObj != null ? Integer.parseInt(applyTypeObj.toString()) : 1;
+                ca.setRecordType(recordType);
+                checkapplyMapper.insert(ca);
             }
 
             if (rs > 0) {
