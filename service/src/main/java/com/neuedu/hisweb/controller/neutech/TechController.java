@@ -41,39 +41,87 @@ public class TechController {
             @RequestParam(value = "recordType") Integer recordType,
             @RequestParam(value = "state", required = false) Integer state,
             @RequestParam(value = "keyword", required = false) String keyword,
-            @RequestParam(value = "deptID") Integer deptID) {
+            @RequestParam(value = "deptID", required = false) Integer deptID) {
 
         try {
-            // 1. 查询本部门该类型的所有 fmeditem ID
-            // fmeditem 的 RecordType 存的是 constantitem ID: 178=检查,179=检验,180=处置
-            // 前端传入的 recordType: 1=检查,2=检验,3=处置，需要映射
-            int fmeditemRecordType = recordType == 1 ? 178 : (recordType == 2 ? 179 : 180);
-            LambdaQueryWrapper<Fmeditem> fWrapper = new LambdaQueryWrapper<>();
-            fWrapper.eq(Fmeditem::getDeptID, deptID)
-                    .eq(Fmeditem::getRecordType, fmeditemRecordType)
-                    .eq(Fmeditem::getDelMark, 1);
-            List<Fmeditem> fmeditems = fmeditemService.list(fWrapper);
-            if (fmeditems == null || fmeditems.isEmpty()) {
-                Page<Map<String, Object>> emptyPage = Page.of(pn, count);
-                emptyPage.setTotal(0);
-                return new JsonResult<>(emptyPage);
+            // 0. keyword 过滤：先查询匹配的 registID
+            Set<Integer> filteredRegistIds = null;
+            if (keyword != null && !keyword.trim().isEmpty()) {
+                filteredRegistIds = new HashSet<>();
+                String kw = keyword.trim();
+
+                // 按病历号精确匹配
+                LambdaQueryWrapper<Register> regWrapper = new LambdaQueryWrapper<>();
+                regWrapper.eq(Register::getCaseNumber, kw);
+                List<Register> regList = registerMapper.selectList(regWrapper);
+                for (Register r : regList) {
+                    filteredRegistIds.add(r.getId());
+                }
+
+                // 按姓名模糊匹配（通过 MedicalCard 关联）
+                LambdaQueryWrapper<MedicalCard> mcWrapper = new LambdaQueryWrapper<>();
+                mcWrapper.like(MedicalCard::getRealname, kw);
+                List<MedicalCard> mcList = medicalCardMapper.selectList(mcWrapper);
+                if (mcList != null && !mcList.isEmpty()) {
+                    List<Integer> mcIds = new ArrayList<>();
+                    for (MedicalCard mc : mcList) {
+                        mcIds.add(mc.getId());
+                    }
+                    LambdaQueryWrapper<Register> regWrapper2 = new LambdaQueryWrapper<>();
+                    regWrapper2.in(Register::getMedicalCardId, mcIds);
+                    List<Register> regList2 = registerMapper.selectList(regWrapper2);
+                    for (Register r : regList2) {
+                        filteredRegistIds.add(r.getId());
+                    }
+                }
+
+                if (filteredRegistIds.isEmpty()) {
+                    Page<Map<String, Object>> emptyPage = Page.of(pn, count);
+                    emptyPage.setTotal(0);
+                    return new JsonResult<>(emptyPage);
+                }
             }
-            List<Integer> itemIds = new ArrayList<>();
-            for (Fmeditem f : fmeditems) {
-                itemIds.add(f.getId());
-            }
+
+            System.out.println("[TechController] 查询参数: recordType=" + recordType + ", state=" + state + ", deptID=" + deptID + ", keyword=" + keyword + ", filteredRegistIds=" + filteredRegistIds);
 
             // 2. 查询 checkapply
             LambdaQueryWrapper<Checkapply> caWrapper = new LambdaQueryWrapper<>();
-            caWrapper.in(Checkapply::getItemID, itemIds)
-                    .eq(Checkapply::getRecordType, recordType);
+            // 始终按 recordType 过滤，确保检查/检验/处置三个tab分别显示对应类型
+            caWrapper.eq(Checkapply::getRecordType, recordType);
+
+            // 如果传了有效的 deptID，则额外通过 fmeditem 关联过滤科室
+            if (deptID != null && deptID > 0) {
+                // 查询本部门该类型的所有 fmeditem ID
+                int fmeditemRecordType = recordType == 1 ? 178 : (recordType == 2 ? 179 : 180);
+                LambdaQueryWrapper<Fmeditem> fWrapper = new LambdaQueryWrapper<>();
+                fWrapper.eq(Fmeditem::getRecordType, fmeditemRecordType)
+                        .eq(Fmeditem::getDelMark, 1)
+                        .eq(Fmeditem::getDeptID, deptID);
+                List<Fmeditem> fmeditems = fmeditemService.list(fWrapper);
+                if (fmeditems == null || fmeditems.isEmpty()) {
+                    Page<Map<String, Object>> emptyPage = Page.of(pn, count);
+                    emptyPage.setTotal(0);
+                    return new JsonResult<>(emptyPage);
+                }
+                List<Integer> itemIds = new ArrayList<>();
+                for (Fmeditem f : fmeditems) {
+                    itemIds.add(f.getId());
+                }
+                caWrapper.in(Checkapply::getItemID, itemIds);
+            }
+            // 否则：deptID为空或<=0时，只按 recordType 过滤，不再关联 fmeditem 按科室隔离
             if (state != null) {
                 caWrapper.eq(Checkapply::getState, state);
+            }
+            // 应用 keyword 过滤的 registID
+            if (filteredRegistIds != null && !filteredRegistIds.isEmpty()) {
+                caWrapper.in(Checkapply::getRegistID, new ArrayList<>(filteredRegistIds));
             }
             caWrapper.orderByDesc(Checkapply::getCreationTime);
 
             Page<Checkapply> page = Page.of(pn, count);
             Page<Checkapply> resultPage = checkapplyService.page(page, caWrapper);
+            System.out.println("[TechController] 查询结果: total=" + resultPage.getTotal() + ", records=" + resultPage.getRecords().size());
 
             // 3. 关联 register 获取病历号和 medicalCardId
             Set<Integer> registIdSet = new HashSet<>();

@@ -124,6 +124,11 @@ const router = createRouter({
 			path:'/charge',
 			name:'收费',
 			component:defineAsyncComponent(() => import(`../components/neureg/Charge.vue`)),
+		  },
+		  {
+			path:'/invoice',
+			name:'发票管理',
+			component:defineAsyncComponent(() => import(`../components/neureg/Invoice.vue`)),
 		  }
 	  
 	  ]

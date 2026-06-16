@@ -95,7 +95,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchData, postReq } from '../../utils/api'
 import { ElMessageBox, ElMessage } from 'element-plus'
@@ -108,6 +108,18 @@ const userStore = useUserStore()
 // 获取当前路由的 recordType
 const recordType = computed(() => {
   return route.meta?.recordType || 1
+})
+
+// 修复：切换检查/检验/处置标签时重新加载数据（同一组件复用不会触发 onMounted）
+watch(recordType, () => {
+  queryState.value = 2
+  keyword.value = ''
+  selectedRows.value = []
+  currentRow.value = null
+  if (tableRef.value) {
+    tableRef.value.clearSelection()
+  }
+  loadData(1)
 })
 
 // 用户信息中的 deptID
@@ -146,13 +158,12 @@ function stateTagType(state) {
 
 // 加载数据
 async function loadData(pn) {
-  if (!deptID.value) {
-    ElMessage.warning('当前用户无科室信息，无法查询')
-    return
-  }
-
   loading.value = true
-  let url = `/tech/list?count=${ps.value}&pn=${pn}&recordType=${recordType.value}&deptID=${deptID.value}`
+  let url = `/tech/list?count=${ps.value}&pn=${pn}&recordType=${recordType.value}`
+  // 只有在有有效科室ID时才传deptID，否则查询所有科室
+  if (deptID.value && deptID.value > 0) {
+    url += `&deptID=${deptID.value}`
+  }
   if (queryState.value) url += `&state=${queryState.value}`
   if (keyword.value) url += `&keyword=${encodeURIComponent(keyword.value)}`
 

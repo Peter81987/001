@@ -181,7 +181,9 @@ public class PatientcostsController {
                             new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
                     caWrapper.eq(Checkapply::getRegistID, register.getId())
                              .eq(Checkapply::getItemID, pc.getItemID())
-                             .eq(Checkapply::getState, 1);
+                             .eq(Checkapply::getState, 1)
+                             .orderByDesc(Checkapply::getCreationTime)
+                             .last("limit 1");
                     Checkapply ca = checkapplyMapper.selectOne(caWrapper);
                     if (ca != null) {
                         ca.setState(2); // 2-已缴费/待执行
