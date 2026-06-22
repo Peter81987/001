@@ -65,7 +65,7 @@ public class FinanceController {
 
             for (Invoice inv : invoices) {
                 invoiceCount++;
-                double money = inv.getMoney() != null ? inv.getMoney() : 0;
+                double money = inv.getMoney();
                 totalIncome += money;
                 Integer feeType = inv.getFeeType() != null ? inv.getFeeType() : 0;
                 feeTypeMap.merge(feeType, money, Double::sum);
@@ -82,8 +82,7 @@ public class FinanceController {
             }
             List<Patientcosts> refundList = patientcostsMapper.selectList(refWrapper);
             for (Patientcosts pc : refundList) {
-                double amt = (pc.getPrice() != null ? pc.getPrice() : 0)
-                           * (pc.getAmount() != null ? pc.getAmount() : 0);
+                double amt = pc.getPrice() * pc.getAmount();
                 totalRefund += Math.abs(amt);
             }
 
@@ -190,8 +189,7 @@ public class FinanceController {
                              .isNull(Patientcosts::getBackID);
                     List<Patientcosts> pcList = patientcostsMapper.selectList(pcWrapper);
                     for (Patientcosts pc : pcList) {
-                        totalAmount += (pc.getPrice() != null ? pc.getPrice() : 0)
-                                     * (pc.getAmount() != null ? pc.getAmount() : 0);
+                        totalAmount += pc.getPrice() * pc.getAmount();
                     }
                 }
 
@@ -283,8 +281,7 @@ public class FinanceController {
                              .isNull(Patientcosts::getBackID);
                     List<Patientcosts> pcList = patientcostsMapper.selectList(pcWrapper);
                     for (Patientcosts pc : pcList) {
-                        double amt = (pc.getPrice() != null ? pc.getPrice() : 0)
-                                   * (pc.getAmount() != null ? pc.getAmount() : 0);
+                        double amt = pc.getPrice() * pc.getAmount();
                         totalAmount += amt;
                         if (pc.getItemType() != null && pc.getItemType() == 2) {
                             prescriptionCount++;

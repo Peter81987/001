@@ -81,7 +81,7 @@ public class CashierController {
 
             List<Map<String, Object>> invoiceList = new ArrayList<>();
             for (Invoice inv : invoices) {
-                double money = inv.getMoney() != null ? inv.getMoney() : 0;
+                double money = inv.getMoney();
                 if (inv.getState() != null && inv.getState() == 3) {
                     invoiceCount++;
                     normalIncome += money;
@@ -114,8 +114,7 @@ public class CashierController {
                       .le(Patientcosts::getPayTime, date + " 23:59:59");
             List<Patientcosts> refundList = patientcostsMapper.selectList(refWrapper);
             for (Patientcosts pc : refundList) {
-                double amt = (pc.getPrice() != null ? pc.getPrice() : 0)
-                           * Math.abs(pc.getAmount() != null ? pc.getAmount() : 0);
+                double amt = pc.getPrice() * Math.abs(pc.getAmount());
                 refundAmount += amt;
             }
 
@@ -189,8 +188,7 @@ public class CashierController {
             double totalPaid = 0;
             double totalRefund = 0;
             for (Patientcosts pc : allCosts) {
-                double amt = (pc.getPrice() != null ? pc.getPrice() : 0)
-                           * (pc.getAmount() != null ? pc.getAmount() : 0);
+                double amt = pc.getPrice() * pc.getAmount();
                 if (pc.getInvoiceID() != null && pc.getInvoiceID() > 0) {
                     if (pc.getBackID() == null) {
                         totalPaid += amt;
