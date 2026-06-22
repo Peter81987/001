@@ -81,9 +81,17 @@
         <el-table-column prop="dept" label="所在科室"  align="center" />
         <el-table-column prop="isScheduling" label="排班"  align="center" />
         <el-table-column prop="registLe" label="挂号级别"  align="center" />
+        <el-table-column label="人脸" width="80" align="center">
+          <template #default="scope">
+            <el-tag v-if="scope.row.faceRegistered === 1" type="success" size="small">已录入</el-tag>
+            <el-tag v-else type="info" size="small">未录入</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column fixed="right" label="Operations"  align="center" >
           <template #default="scope">
             <el-button link type="primary" @click="showEdit(scope.row)">编辑</el-button>
+            <el-button link type="warning" @click="openFaceRegister(scope.row)">{{ scope.row.faceRegistered === 1 ? '换人脸' : '录入人脸' }}</el-button>
+            <el-button v-if="scope.row.faceRegistered === 1" link type="info" @click="clearFace(scope.row)">清空人脸</el-button>
             <el-button link type="danger" @click="del(scope.row.id)">删除</el-button>
           </template>
         </el-table-column>
@@ -110,6 +118,9 @@
     </el-col>
   </el-row>
   <!-- page end -->
+
+  <!-- FaceCamera组件 -->
+  <FaceCamera v-model:visible="faceRegisterVisible" :loading="faceRegisterLoading" @capture="handleFaceRegister" />
 
 
 
@@ -244,6 +255,7 @@ import { ref,onMounted, computed } from 'vue'
 import { fetchData,postReq } from '../../utils/api'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
+import FaceCamera from '../FaceCamera.vue'
 
 const router = useRouter()
 
@@ -284,6 +296,10 @@ const pageSizes=[10,20,30,50]
 const addDialogVisible = ref(false)
 //编辑对话框是否显示
 const editDialogVisible = ref(false)
+//人脸录入对话框
+const faceRegisterVisible = ref(false)
+const faceRegisterLoading = ref(false)
+const faceRegisterUser = ref(null)
 //表单对象
 const editform=ref({
   "id": '',
@@ -506,6 +522,50 @@ function save(){
       ElMessage.error(resp.data.errMsg || '新增失败')
     }
   })
+}
+
+function openFaceRegister(row) {
+  faceRegisterUser.value = row
+  faceRegisterVisible.value = true
+}
+
+function handleFaceRegister(imageBase64) {
+  faceRegisterLoading.value = true
+  postReq('/face/register', {
+    userId: String(faceRegisterUser.value.id),
+    imageBase64
+  }).then(resp => {
+    if (resp.data.result) {
+      ElMessage.success('人脸录入成功')
+      faceRegisterVisible.value = false
+      loadData(data.value.current)
+    } else {
+      ElMessage.error(resp.data.errMsg || '人脸录入失败')
+    }
+  }).catch(() => {
+    ElMessage.error('人脸录入请求失败')
+  }).finally(() => {
+    faceRegisterLoading.value = false
+  })
+}
+
+function clearFace(row) {
+  ElMessageBox.confirm('确认清空该用户的人脸数据？清空后只能使用账号密码登录', '提示', {
+    confirmButtonText: '确认',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    postReq('/face/delete', { userId: String(row.id) }).then(resp => {
+      if (resp.data.result) {
+        ElMessage.success('人脸已清空')
+        loadData(data.value.current)
+      } else {
+        ElMessage.error(resp.data.errMsg || '清空人脸失败')
+      }
+    }).catch(() => {
+      ElMessage.error('清空人脸请求失败')
+    })
+  }).catch(() => {})
 }
 
 function del(id){

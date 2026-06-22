@@ -26,7 +26,8 @@ public interface UserMapper extends BaseMapper<User> {
                 select u.id,username,realname,usetype,ci1.ConstantName usetypeName,
                 	doctitleId,ci.ConstantName AS docTitle,
                 	isscheduling,deptid,d.DeptName dept,
-                	registLeID,r.RegistName registLe
+                	registLeID,r.RegistName registLe,
+                	u.faceRegistered
                 from
                 	USER u
                 	INNER JOIN constantitem ci1 ON u.usetype = ci1.ID

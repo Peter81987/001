@@ -72,6 +72,12 @@
       "style": {
         "navigationBarTitleText": "东软云医院HIS"
       }
+    },
+    {
+      "path": "pages/chat/index",
+      "style": {
+        "navigationBarTitleText": "AI智能客服"
+      }
     }
   ],
   "globalStyle": {

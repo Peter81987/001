@@ -79,7 +79,18 @@
               登 录
             </el-button>
           </el-form-item>
+          <el-form-item>
+            <el-button
+              size="large"
+              class="login-btn face-login-btn"
+              :loading="faceLoading"
+              @click="faceLoginVisible = true"
+            >
+              人脸登录
+            </el-button>
+          </el-form-item>
         </el-form>
+        <FaceCamera v-model:visible="faceLoginVisible" :loading="faceLoading" @capture="handleFaceLogin" />
 
         <div class="login-footer">
           <p> 东软云医院信息管理系统</p>
@@ -93,13 +104,16 @@
 import { ref } from "vue";
 import { useRouter } from 'vue-router'
 import { postReq } from '../utils/api'
-import { ElMessageBox } from 'element-plus'
+import { ElMessageBox, ElMessage } from 'element-plus'
 import { useUserStore } from '../store/user.js'
 import { User, Lock, FirstAidKit, Wallet, Collection } from '@element-plus/icons-vue'
+import FaceCamera from './FaceCamera.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
 const loading = ref(false)
+const faceLoginVisible = ref(false)
+const faceLoading = ref(false)
 
 const loginForm = ref({
   userName: 'admin',
@@ -116,6 +130,30 @@ const rules = ref({
     { min: 6, max: 16, message: '长度在 6 到 16 个字符', trigger: 'blur' }
   ]
 })
+
+const handleFaceLogin = (imageBase64) => {
+  faceLoading.value = true
+  postReq('/face/login', { imageBase64 })
+    .then(resp => {
+      if (resp.data.result) {
+        let u = resp.data.data
+        u.token = resp.data.token
+        u.isAuth = true
+        userStore.setAuthenticated(u)
+        faceLoginVisible.value = false
+        ElMessage.success('人脸登录成功')
+        router.push('/home')
+      } else {
+        ElMessage.error(resp.data.errMsg || '人脸识别失败')
+      }
+    })
+    .catch(() => {
+      ElMessage.error('人脸登录请求失败')
+    })
+    .finally(() => {
+      faceLoading.value = false
+    })
+}
 
 const submitClick = () => {
   loading.value = true
@@ -312,6 +350,18 @@ const submitClick = () => {
   background: linear-gradient(135deg, #2183e6, #1158a8);
   transform: translateY(-1px);
   box-shadow: 0 6px 20px rgba(26, 111, 196, 0.35);
+}
+
+.face-login-btn {
+  background: #f0f6ff;
+  border-color: #409eff;
+  color: #409eff;
+}
+.face-login-btn:hover {
+  background: #409eff !important;
+  color: #fff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(64, 158, 255, 0.35);
 }
 
 .login-footer {
