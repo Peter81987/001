@@ -30,6 +30,7 @@ public class InterceptorConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/face/login")				//人脸登录
                 .excludePathPatterns("/wechat/loginByCode")
                 .excludePathPatterns("/wechat/reg/**")
+                .excludePathPatterns("/ai/chat")				//AI智能客服（小程序无需登录）
                 .addPathPatterns("/**");						//添加需要拦截的路径
     }
 
