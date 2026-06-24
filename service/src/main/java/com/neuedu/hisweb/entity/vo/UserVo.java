@@ -81,6 +81,11 @@ public class UserVo implements Serializable {
      */
     private String registLe;
 
+    /**
+     * 是否已录入人脸：0-未录入 1-已录入
+     */
+    private Integer faceRegistered;
+
 
     @Override
     public String toString() {

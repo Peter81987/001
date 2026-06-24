@@ -124,6 +124,21 @@ const router = createRouter({
 			path:'/charge',
 			name:'收费',
 			component:defineAsyncComponent(() => import(`../components/neureg/Charge.vue`)),
+		  },
+		  {
+			path:'/invoice',
+			name:'发票管理',
+			component:defineAsyncComponent(() => import(`../components/neureg/Invoice.vue`)),
+		  },
+		  {
+			path:'/cashierDaily',
+			name:'收费员日结',
+			component:defineAsyncComponent(() => import(`../components/neureg/CashierDaily.vue`)),
+		  },
+		  {
+			path:'/patientCostQuery',
+			name:'患者费用查询',
+			component:defineAsyncComponent(() => import(`../components/neureg/PatientCostQuery.vue`)),
 		  }
 	  
 	  ]
@@ -140,7 +155,92 @@ const router = createRouter({
 			name:'门诊病历',
 			component:defineAsyncComponent(() => import(`../components/neudoc/DocHome.vue`)),
 		  }
-	  
+	  ]
+	},
+	{
+	  path: '/home',
+	  name: '医技医生',
+	  role:173,
+	  component: defineAsyncComponent(() => import(`../components/home.vue`)),
+	  meta: {title: '医技医生'},
+	  children:[
+		  {
+			path:'/techCheck',
+			name:'患者检查',
+			component:defineAsyncComponent(() => import(`../components/neutech/TechWorkstation.vue`)),
+			meta: {title: '患者检查', recordType:1}
+		  },
+		  {
+			path:'/techTest',
+			name:'患者检验',
+			component:defineAsyncComponent(() => import(`../components/neutech/TechWorkstation.vue`)),
+			meta: {title: '患者检验', recordType:2}
+		  },
+		  {
+			path:'/techTreat',
+			name:'患者处置',
+			component:defineAsyncComponent(() => import(`../components/neutech/TechWorkstation.vue`)),
+			meta: {title: '患者处置', recordType:3}
+		  },
+		  {
+			path:'/techWorkload',
+			name:'个人工作量统计',
+			component:defineAsyncComponent(() => import(`../components/neutech/TechWorkload.vue`)),
+			meta: {title: '个人工作量统计'}
+		  }
+	  ]
+	},
+	{
+	  path: '/home',
+	  name: '门诊药房',
+	  role:174,
+	  component: defineAsyncComponent(() => import(`../components/home.vue`)),
+	  meta: {title: '门诊药房'},
+	  children:[
+		  {
+			path:'/dispensing',
+			name:'门诊发药',
+			component:defineAsyncComponent(() => import(`../components/neupharmacy/Dispensing.vue`)),
+		  },
+		  {
+			path:'/drugRefund',
+			name:'门诊退药',
+			component:defineAsyncComponent(() => import(`../components/neupharmacy/DrugRefund.vue`)),
+		  },
+		  {
+			path:'/drugCatalog',
+			name:'药品目录管理',
+			component:defineAsyncComponent(() => import(`../components/neupharmacy/DrugCatalog.vue`)),
+		  }
+	  ]
+	},
+	{
+	  path: '/home',
+	  name: '门诊财务',
+	  role:175,
+	  component: defineAsyncComponent(() => import(`../components/home.vue`)),
+	  meta: {title: '门诊财务'},
+	  children:[
+		  {
+			path:'/financeExpense',
+			name:'费用科目管理',
+			component:defineAsyncComponent(() => import(`../components/neusys/ExpenseClass.vue`)),
+		  },
+		  {
+			path:'/financeDaily',
+			name:'门诊日结核对',
+			component:defineAsyncComponent(() => import(`../components/neufinance/FinanceDaily.vue`)),
+		  },
+		  {
+			path:'/financeDeptWorkload',
+			name:'门诊科室工作量统计',
+			component:defineAsyncComponent(() => import(`../components/neufinance/DeptWorkload.vue`)),
+		  },
+		  {
+			path:'/financeDocWorkload',
+			name:'门诊医生工作量统计',
+			component:defineAsyncComponent(() => import(`../components/neufinance/DocWorkload.vue`)),
+		  }
 	  ]
 	},
    

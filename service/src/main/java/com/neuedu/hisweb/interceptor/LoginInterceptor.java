@@ -59,7 +59,7 @@ public class LoginInterceptor implements HandlerInterceptor {
      */
     @Override
     public void postHandle(HttpServletRequest request, HttpServletResponse response, Object handler, ModelAndView modelAndView) throws Exception {
-        System.out.println("执行了拦截器的postHandle方法");
+        // 移除无意义的 System.out.println，避免每次请求都执行 IO 输出
     }
 
     /***

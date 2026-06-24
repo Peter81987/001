@@ -37,6 +37,9 @@
 			</uni-card>
 		</view>
 	</view>
+	<view class="ai-float-btn" @click="goPage('/pages/chat/index', false, false)">
+		<text class="ai-float-text">AI客服</text>
+	</view>
 </template>
 <script setup>
 import { isLogin, goPage } from '../../utils/util';
@@ -130,6 +133,25 @@ const openScanCode = () => {
 	width: 100%;
 	height: 100rpx;
 	background-color: #909399;
+}
+.ai-float-btn {
+	position: fixed;
+	right: 30rpx;
+	bottom: 120rpx;
+	width: 110rpx;
+	height: 110rpx;
+	background-color: #1989fa;
+	border-radius: 50%;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.3);
+	z-index: 999;
+}
+.ai-float-text {
+	color: #fff;
+	font-size: 24rpx;
+	text-align: center;
 }
 </style>
 

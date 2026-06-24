@@ -117,14 +117,10 @@ public class UserController {
      */
     @PostMapping("/batchDel")
     public JsonResult<String> batchDelete(@RequestBody List<Integer> ids) {
-        System.out.println("批量删除接口被调用，ids: " + ids);
         if (ids == null || ids.isEmpty()) {
-            System.out.println("ids为空");
             return new JsonResult<>("请选择要删除的用户");
         }
-        System.out.println("开始删除，数量: " + ids.size());
         boolean success = iUserService.removeByIds(ids);
-        System.out.println("删除结果: " + success);
         if (success) {
             JsonResult<String> result = new JsonResult<>();
             result.setResult(true);
@@ -170,7 +166,7 @@ public class UserController {
                     list.add(vo);
                 }
             } else {
-                list = iUserService.selectPage(Page.of(1, Integer.MAX_VALUE), null, null, null, null).getRecords();
+                list = iUserService.selectPage(Page.of(1, 10000), null, null, null, null).getRecords();
             }
 
             String[] headers = {"ID", "用户名", "姓名", "用户类型", "医生职称", "所在科室", "是否排班", "挂号级别"};
@@ -220,21 +216,21 @@ public class UserController {
                 return result;
             }
 
-            int successCount = 0;
-
+            List<User> usersToSave = new ArrayList<>();
             for (String[] row : dataList) {
                 if (row.length < 2) continue;
-
                 User user = new User();
                 user.setUserName(row[0]);
                 user.setRealName(row[1]);
                 user.setPassword("123456"); // 默认密码
                 user.setDelMark(1);
+                usersToSave.add(user);
+            }
 
-                boolean saved = iUserService.save(user);
-                if (saved) {
-                    successCount++;
-                }
+            int successCount = 0;
+            if (!usersToSave.isEmpty()) {
+                iUserService.saveBatch(usersToSave, 200);
+                successCount = usersToSave.size();
             }
 
             JsonResult<String> result = new JsonResult<>();

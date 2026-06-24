@@ -66,6 +66,11 @@ public class User implements Serializable {
     private Integer registLeID;
 
     /**
+     * 是否已录入人脸：0-未录入 1-已录入
+     */
+    private Integer faceRegistered;
+
+    /**
      * 删除标记
      */
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)

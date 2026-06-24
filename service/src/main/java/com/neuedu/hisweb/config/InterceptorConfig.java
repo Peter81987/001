@@ -27,6 +27,7 @@ public class InterceptorConfig implements WebMvcConfigurer {
         registry.addInterceptor(loginInterceptor())
                 .excludePathPatterns("/user/login")				//添加不拦截的请求路径
                 .excludePathPatterns("/user/logout")
+                .excludePathPatterns("/face/login")				//人脸登录
                 .excludePathPatterns("/wechat/loginByCode")
                 .excludePathPatterns("/wechat/reg/**")
                 .addPathPatterns("/**");						//添加需要拦截的路径

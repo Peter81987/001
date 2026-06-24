@@ -207,6 +207,7 @@ async function loadDiseaseList(rid) {
 async function loadItems(rid) {
   try {
     const response = await fetchData(`/neudoc/apply/list?registID=${rid}&applyType=${props.applyType}`)
+    console.log('检验/检查申请接口返回:', response)
     if (response && response.result) {
       allItems.value = response.data || []
     } else {
