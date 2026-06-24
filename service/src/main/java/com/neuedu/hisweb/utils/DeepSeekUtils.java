@@ -92,6 +92,10 @@ public class DeepSeekUtils {
 
             if (responseCode != 200) {
                 System.err.println("DeepSeek API error: " + response);
+                // 检查是否是余额不足
+                if (response.toString().contains("Insufficient Balance")) {
+                    return "抱歉，AI服务暂时不可用（API余额不足），请联系管理员。";
+                }
                 return "抱歉，AI服务暂时不可用，请稍后再试。";
             }
 
