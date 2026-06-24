@@ -22,7 +22,7 @@
       <el-button type="warning" @click="handleCancel" :disabled="selectedRows.length === 0">取消执行</el-button>
     </el-col>
     <el-col :span="3" style="padding-left: 10px;">
-      <el-button type="primary" @click="openResultDialog" :disabled="!canResult">结果录入</el-button>
+      <el-button type="primary" @click="openResultDialog" :disabled="!canResult">检查结束</el-button>
     </el-col>
   </el-row>
 
@@ -74,8 +74,8 @@
     </el-col>
   </el-row>
 
-  <!-- 结果录入弹窗 -->
-  <el-dialog v-model="resultDialogVisible" title="结果录入" width="500px">
+  <!-- 检查结束弹窗 -->
+  <el-dialog v-model="resultDialogVisible" title="检查结束" width="500px">
     <el-form label-width="100px">
       <el-form-item label="项目名称：">
         <el-input :value="currentRow?.name" disabled />
@@ -278,10 +278,10 @@ async function handleCancel() {
   }).catch(() => {})
 }
 
-// 打开结果录入弹窗
+// 打开检查结束弹窗
 function openResultDialog() {
   if (!canResult.value) {
-    ElMessage.warning('请选择一条已执行的项目进行结果录入')
+    ElMessage.warning('请选择一条已执行的项目进行检查结束')
     return
   }
   currentRow.value = selectedRows.value[0]
@@ -289,7 +289,7 @@ function openResultDialog() {
   resultDialogVisible.value = true
 }
 
-// 提交结果
+// 提交检查结果
 async function submitResult() {
   if (!resultText.value.trim()) {
     ElMessage.warning('请输入检查结果')
@@ -302,14 +302,14 @@ async function submitResult() {
 
   const resp = await postReq('/tech/result', formData)
   if (resp.data.result) {
-    ElMessage.success('结果录入成功')
+    ElMessage.success('检查结束成功')
     resultDialogVisible.value = false
     loadData(data.value.current)
   } else {
     if (resp.data.errMsg === '未登录') {
       router.push('/login')
     } else {
-      ElMessage.error(resp.data.errMsg || '结果录入失败')
+      ElMessage.error(resp.data.errMsg || '检查结束失败')
     }
   }
 }

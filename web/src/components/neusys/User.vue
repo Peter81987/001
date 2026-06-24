@@ -333,25 +333,23 @@ const uploadHeaders = computed(() => ({
 
 //组件挂载后事件
 onMounted(async() => {
-  loadData(1)
-  //科室
-  loadDeptData()
-  //医生职称
-  loadTypeData(8,100,docTypes)
-  //用户类型
-  loadTypeData(13,100,userTypes)
-  //挂号级别
-  loadRegLevelData()
+  await Promise.all([
+    loadData(1),
+    loadDeptData(),
+    loadTypeData(8,100,docTypes),
+    loadTypeData(13,100,userTypes),
+    loadRegLevelData()
+  ])
 });
 
 
 async function loadTypeData(cid,count,ay){
   let url=`/constantitem/page?ctype=${cid}&count=${count}&pn=1`
   const result = await fetchData(url,null);
-  if(result.result){
+  if(result && result.result){
     ay.value=result.data.records
   }else{
-    if(result.errMsg=='未登录')
+    if(result && result.errMsg=='未登录')
       router.push('/login')
   }
 }
@@ -359,21 +357,21 @@ async function loadTypeData(cid,count,ay){
 async function loadRegLevelData(){
   let url=`/registlevel/page?count=100&pn=1`
   const result = await fetchData(url,null);
-  if(result.result){
+  if(result && result.result){
     registLes.value=result.data.records
   }else{
-    if(result.errMsg=='未登录')
+    if(result && result.errMsg=='未登录')
       router.push('/login')
   }
 }
 
 async function loadDeptData(){
-  let url=`/department/page?&count=200&pn=1`
+  let url=`/department/page?count=200&pn=1`
   const result = await fetchData(url,null);
-  if(result.result){
+  if(result && result.result){
     depts.value=result.data.records
   }else{
-    if(result.errMsg=='未登录'){
+    if(result && result.errMsg=='未登录'){
       router.push('/login')
     }
   }
@@ -384,21 +382,21 @@ async function loadData(pn){
   loading.value=true
   let url=`/user/page?count=${ps.value}&pn=${pn}`
   if(kw.value!='')
-    url+=`&keyword=${kw.value}`
+    url+=`&keyword=${encodeURIComponent(kw.value)}`
   if(userType.value!='')
-    url+=`&userType=${userType.value}`
+    url+=`&userType=${encodeURIComponent(userType.value)}`
   if(dept.value!='')
-    url+=`&dept=${dept.value}`
+    url+=`&dept=${encodeURIComponent(dept.value)}`
   if(docType.value!='')
-    url+=`&docType=${docType.value}`
+    url+=`&docType=${encodeURIComponent(docType.value)}`
   const result = await fetchData(url,null);
-  if(result.result){
+  if(result && result.result){
     data.value = result.data
-    loading.value=false
   }else{
-    if(result.errMsg=='未登录')
+    if(result && result.errMsg=='未登录')
       router.push('/login')
   }
+  loading.value=false
 }
 
 //分页
@@ -452,13 +450,6 @@ function handleExport() {
 
 //导入成功回调
 function handleImportSuccess(response) {
-  console.log('===== 导入成功回调 =====')
-  console.log('完整response:', JSON.stringify(response))
-  console.log('response.result:', response.result)
-  console.log('response.data:', response.data)
-  console.log('response.errMsg:', response.errMsg)
-  console.log('========================')
-
   if (response.result === true) {
     ElMessage.success(response.data || '导入成功')
     loadData(1)
@@ -494,7 +485,6 @@ function  closeDialog(){
 
 //保存编辑内容
 function editSave(){
-  console.log(editform.value.deptType)
   postReq("/user/update",editform.value).then(resp=>{
     if(resp.data.result){
       editDialogVisible.value=false

@@ -30,14 +30,14 @@ public interface UserMapper extends BaseMapper<User> {
                 	u.faceRegistered
                 from
                 	USER u
-                	INNER JOIN constantitem ci1 ON u.usetype = ci1.ID
-                    INNER JOIN constantitem ci ON u.DocTitleID = ci.ID
-                    INNER JOIN department d ON u.DeptID = d.ID
-                    INNER JOIN registlevel r ON u.RegistLeID = r.ID
+                	LEFT JOIN constantitem ci1 ON u.usetype = ci1.ID
+                    LEFT JOIN constantitem ci ON u.DocTitleID = ci.ID
+                    LEFT JOIN department d ON u.DeptID = d.ID
+                    LEFT JOIN registlevel r ON u.RegistLeID = r.ID
                     <where>
-                        and u.DelMark=1
+                        u.DelMark=1
                         <if test='userType != null and userType!=""' >
-                            and `usetype`=#{userType}
+                            and u.usetype=#{userType}
                         </if>
                         <if test='dept != null and dept!=""' >
                             and u.deptid=#{dept}
@@ -46,8 +46,8 @@ public interface UserMapper extends BaseMapper<User> {
                             and u.doctitleId=#{docType}
                         </if>
                         <if test='keyword != null and keyword!=""'>
-                            and `username` like CONCAT(CONCAT('%', #{keyword,jdbcType=VARCHAR}), '%')
-                            or `realname` like CONCAT(CONCAT('%', #{keyword,jdbcType=VARCHAR}), '%')
+                            and (`username` like CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%')
+                            or `realname` like CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%'))
                         </if>
                     </where>
             </script>

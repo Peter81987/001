@@ -2,6 +2,11 @@ import axios from 'axios'
 
 //let base = '/his';
 let base='http://localhost:8080'
+
+// 全局 axios 默认配置
+axios.defaults.timeout = 15000
+axios.defaults.baseURL = base
+
 export const postReq = (url, params) => {
   return axios({
     method: 'post',
@@ -27,7 +32,7 @@ export const fetchData = async (url,params) => {
   try {
     const response = await axios({
 		method: 'get',
-		data:params,
+		params:params,
 		url: `${base}${url}`,
 		headers: {
 		  'token': localStorage.getItem("token"),
@@ -36,6 +41,7 @@ export const fetchData = async (url,params) => {
     return response.data;
   } catch (error) {
     console.error(error);
+    return { result: false, errMsg: '网络请求失败' };
   }
 };
 export const postRequest = (url, params) => {

@@ -76,7 +76,7 @@ async function loadData() {
   loading.value = true
   try {
     const [start, end] = dateRange.value || [getFirstDayOfMonth(), getTodayStr()]
-    const resp = await fetchData(`/neudoc/workload?startDate=${start}&endDate=${end}`)
+    const resp = await fetchData(`/tech/workload?startDate=${start}&endDate=${end}`)
     if (resp && resp.result && resp.data && resp.data.length > 0) {
       const d = resp.data[0]
       workload.value = {

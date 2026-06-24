@@ -53,11 +53,14 @@ public class PharmacyController {
                    .gt(Patientcosts::getInvoiceID, 0)
                    .isNull(Patientcosts::getBackID);
 
-            // 根据发药状态过滤：0-待发药（dispenseState字段为null或0），1-已发药
+            // 根据发药状态过滤：0-待发药，1-已发药
             if (dispenseState == 0) {
-                // dispenseState字段若不存在，则用price > 0 作为已收费标志，backID为null为未退费
-                // 实际项目中 Patientcosts 可能没有dispenseState字段，用invoiceID>0 && backID is null 代表待发药
-                wrapper.isNull(Patientcosts::getBackID);
+                // 待发药：dispenseState 为 null 或 0
+                wrapper.and(w -> w.isNull(Patientcosts::getDispenseState)
+                                    .or().eq(Patientcosts::getDispenseState, 0));
+            } else if (dispenseState == 1) {
+                // 已发药
+                wrapper.eq(Patientcosts::getDispenseState, 1);
             }
             wrapper.orderByDesc(Patientcosts::getCreatetime);
 
@@ -213,17 +216,14 @@ public class PharmacyController {
             SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             String dateStr = df.format(new Date());
 
-            // 在 Patientcosts 中标记已发药（这里通过备注字段或发药人字段标记）
-            // 由于实体中没有dispenseState字段，我们用createOperID存储发药人ID（如已有值则不覆盖）
-            // 实际项目应在表中添加 dispense_state、dispense_time、dispense_oper 字段
-            // 此处用 registerID（收费人ID）字段作为已发药标志，若已有值说明已发药
+            // 标记已发药：设置 dispenseState = 1
             int count = 0;
             for (Integer id : ids) {
                 Patientcosts pc = patientcostsMapper.selectById(id);
                 if (pc != null && pc.getRegistID().equals(registID)) {
-                    // 标记发药：更新 payTime 为发药时间（或通过扩展字段）
-                    // 此处更新payTime表示发药完成时间
-                    pc.setPayTime(dateStr);
+                    // 标记发药状态为已发药
+                    pc.setDispenseState(1);
+                    pc.setPayTime(dateStr); // 记录发药时间
                     patientcostsMapper.updateById(pc);
                     count++;
                 }
@@ -253,6 +253,7 @@ public class PharmacyController {
             wrapper.eq(Patientcosts::getItemType, 2)
                    .gt(Patientcosts::getInvoiceID, 0)
                    .isNull(Patientcosts::getBackID)
+                   .eq(Patientcosts::getDispenseState, 1) // 只查询已发药的
                    .orderByDesc(Patientcosts::getCreatetime);
 
             if (keyword != null && !keyword.trim().isEmpty()) {

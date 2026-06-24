@@ -136,7 +136,7 @@
         </el-col>
         <el-col :span="12">
           <el-form-item label="实收金额：">
-            <el-input v-model.number="chargeForm.realMoney" placeholder="请输入实收金额" @input="calcChange" />
+            <el-input v-model="chargeForm.realMoney" placeholder="请输入实收金额" @input="calcChange" />
           </el-form-item>
         </el-col>
       </el-row>
@@ -301,7 +301,7 @@ async function doCharge() {
   const real = parseFloat(chargeForm.value.realMoney) || 0
   const total = parseFloat(chargeForm.value.totalMoney) || 0
 
-  if (real <= 0) {
+  if (!chargeForm.value.realMoney || real <= 0) {
     ElMessage.warning('请输入实收金额')
     return
   }

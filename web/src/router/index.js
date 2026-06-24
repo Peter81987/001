@@ -154,38 +154,7 @@ const router = createRouter({
 			path:'/docHome',
 			name:'门诊病历',
 			component:defineAsyncComponent(() => import(`../components/neudoc/DocHome.vue`)),
-		  },
-		  {
-			path:'/costQuery',
-			name:'患者费用明细查询',
-			component:defineAsyncComponent(() => import(`../components/neudoc/his/CostQuery.vue`)),
-		  },
-		  {
-			path:'/medicalRecord',
-			name:'病历模板管理',
-			component:defineAsyncComponent(() => import(`../components/neudoc/his/Doc01.vue`)),
-		  },
-		  {
-			path:'/techTemplate',
-			name:'检查检验处置组套管理',
-			component:defineAsyncComponent(() => import(`../components/neudoc/his/TechTemplate.vue`)),
-		  },
-		  {
-			path:'/drugsTemplate',
-			name:'处方组套管理',
-			component:defineAsyncComponent(() => import(`../components/neudoc/his/DrugsTemplateManage.vue`)),
-		  },
-		  {
-			path:'/herbalTemplate',
-			name:'草药处方组套管理',
-			component:defineAsyncComponent(() => import(`../components/neudoc/his/HerbalTemplateManage.vue`)),
-		  },
-		  {
-			path:'/docWorkload',
-			name:'个人工作量统计',
-			component:defineAsyncComponent(() => import(`../components/neudoc/his/Workload.vue`)),
 		  }
-	  
 	  ]
 	},
 	{

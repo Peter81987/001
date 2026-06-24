@@ -99,6 +99,11 @@ public class Patientcosts implements Serializable {
      */
     private Integer backID;
 
+    /**
+     * 发药状态：0-待发药 1-已发药（仅药品有效）
+     */
+    private Integer dispenseState;
+
 
     @Override
     public String toString() {
@@ -118,6 +123,7 @@ public class Patientcosts implements Serializable {
         ", registerID=" + registerID +
         ", feeType=" + feeType +
         ", backID=" + backID +
+        ", dispenseState=" + dispenseState +
         "}";
     }
 }
