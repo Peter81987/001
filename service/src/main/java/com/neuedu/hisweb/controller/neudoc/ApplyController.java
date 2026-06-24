@@ -4,6 +4,8 @@ import com.neuedu.hisweb.entity.JsonResult;
 import com.neuedu.hisweb.entity.Checkrelation;
 import com.neuedu.hisweb.entity.Checktemplate;
 import com.neuedu.hisweb.entity.Patientcosts;
+import com.neuedu.hisweb.entity.Checkapply;
+import com.neuedu.hisweb.mapper.CheckapplyMapper;
 import com.neuedu.hisweb.mapper.CheckrelationMapper;
 import com.neuedu.hisweb.mapper.ChecktemplateMapper;
 import com.neuedu.hisweb.mapper.PatientcostsMapper;
@@ -33,6 +35,9 @@ public class ApplyController {
     private ChecktemplateMapper checktemplateMapper;
 
     @Autowired
+    private CheckapplyMapper checkapplyMapper;
+
+    @Autowired
     private CheckrelationMapper checkrelationMapper;
 
     /**
@@ -43,15 +48,40 @@ public class ApplyController {
             @RequestParam Integer registID,
             @RequestParam(defaultValue = "1") Integer applyType) {
         try {
-            // 使用expenseclass或其他方式区分类型，这里简化处理
-            // 实际应用中应该有专门的apply_type字段
+            // 先查询该挂号记录下对应 applyType 的 checkapply，获取 itemID 集合
+            com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Checkapply> caWrapper =
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+            caWrapper.eq(Checkapply::getRegistID, registID)
+                     .eq(Checkapply::getRecordType, applyType)
+                     .orderByDesc(Checkapply::getCreationTime);
+            List<Checkapply> caList = checkapplyMapper.selectList(caWrapper);
+            Set<Integer> caItemIds = new HashSet<>();
+            Map<Integer, Checkapply> caMap = new HashMap<>();
+            for (Checkapply ca : caList) {
+                caItemIds.add(ca.getItemID());
+                // 用 itemID 作为 key（同一 registID + itemID 可能有多个，这里取最新的）
+                if (!caMap.containsKey(ca.getItemID())) {
+                    caMap.put(ca.getItemID(), ca);
+                }
+            }
+
+            // 查询 patientcosts，按 itemID 限制为当前类型
             com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Patientcosts> wrapper =
                     new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
             wrapper.eq(Patientcosts::getRegistID, registID)
                    .eq(Patientcosts::getItemType, 1)
                    .ne(Patientcosts::getItemID, 1) // 排除挂号费记录
-                   .isNull(Patientcosts::getBackID)
-                   .orderByDesc(Patientcosts::getCreatetime);
+                   .isNull(Patientcosts::getBackID);
+            if (!caItemIds.isEmpty()) {
+                wrapper.in(Patientcosts::getItemID, caItemIds);
+            } else {
+                // 该类型下无 checkapply 记录，直接返回空列表
+                JsonResult<List<Map<String, Object>>> emptyResult = new JsonResult<>();
+                emptyResult.setResult(true);
+                emptyResult.setData(new ArrayList<>());
+                return emptyResult;
+            }
+            wrapper.orderByDesc(Patientcosts::getCreatetime);
             List<Patientcosts> list = patientcostsMapper.selectList(wrapper);
 
             List<Map<String, Object>> resultList = new ArrayList<>();
@@ -69,6 +99,19 @@ public class ApplyController {
                 map.put("status", pc.getInvoiceID() != null && pc.getInvoiceID() > 0 ? 2 : 1);
                 map.put("result", "");
                 map.put("createtime", pc.getCreatetime());
+
+                // 合并 checkapply 信息，便于排查
+                Checkapply ca = caMap.get(pc.getItemID());
+                if (ca != null) {
+                    map.put("checkapplyId", ca.getId());
+                    map.put("checkapplyState", ca.getState());
+                    map.put("checkapplyRecordType", ca.getRecordType());
+                } else {
+                    map.put("checkapplyId", null);
+                    map.put("checkapplyState", null);
+                    map.put("checkapplyRecordType", null);
+                }
+
                 resultList.add(map);
             }
 
@@ -115,9 +158,11 @@ public class ApplyController {
                 Patientcosts pc = new Patientcosts();
                 pc.setRegistID(registID);
                 pc.setInvoiceID(0);
-                pc.setItemID(item.get("itemID") != null ? Integer.parseInt(item.get("itemID").toString()) : null);
+                Integer itemID = item.get("itemID") != null ? Integer.parseInt(item.get("itemID").toString()) : null;
+                pc.setItemID(itemID);
                 pc.setItemType(1); // 非药品
-                pc.setName(item.get("name") != null ? item.get("name").toString() : "");
+                String itemName = item.get("name") != null ? item.get("name").toString() : "";
+                pc.setName(itemName);
                 pc.setPrice(item.get("price") != null ? Double.parseDouble(item.get("price").toString()) : 0);
                 pc.setAmount(item.get("amount") != null ? Double.parseDouble(item.get("amount").toString()) : 1);
                 Integer deptID = item.get("deptID") != null ? Integer.parseInt(item.get("deptID").toString()) : null;
@@ -128,6 +173,28 @@ public class ApplyController {
                 pc.setRegisterID(0);
                 pc.setFeeType(reg != null ? reg.getSettleID() : 1);
                 rs += patientcostsMapper.insert(pc);
+
+                // 同时插入 checkapply 表，用于医技工作站流程跟踪
+                Checkapply ca = new Checkapply();
+                ca.setMedicalID(reg != null ? reg.getId() : registID);
+                ca.setRegistID(registID);
+                ca.setItemID(itemID);
+                ca.setName(itemName);
+                ca.setObjective(item.get("purpose") != null ? item.get("purpose").toString() : null);
+                ca.setPosition(item.get("checkPart") != null ? item.get("checkPart").toString() : null);
+                Object urgentObj = item.get("urgent");
+                ca.setIsUrgent(urgentObj != null && (Boolean.parseBoolean(urgentObj.toString()) || "1".equals(urgentObj.toString())) ? 1 : 0);
+                ca.setNum(item.get("amount") != null ? Integer.parseInt(item.get("amount").toString()) : 1);
+                ca.setCreationTime(dateStr);
+                ca.setDoctorID(userId);
+                ca.setCheckOperID(0);
+                ca.setResultOperID(0);
+                ca.setState(1); // 1-已开立/待缴费
+                // 从请求参数中获取 applyType，若未传则默认1（检查）
+                Object applyTypeObj = params.get("applyType");
+                Integer recordType = applyTypeObj != null ? Integer.parseInt(applyTypeObj.toString()) : 1;
+                ca.setRecordType(recordType);
+                checkapplyMapper.insert(ca);
             }
 
             if (rs > 0) {
@@ -190,14 +257,38 @@ public class ApplyController {
     }
 
     /**
-     * 获取检查/检验结果
+     * 获取检查/检验结果（已录入结果的记录）
      */
     @GetMapping("/results")
     public JsonResult<List<Map<String, Object>>> getResults(@RequestParam Integer registID) {
-        JsonResult<List<Map<String, Object>>> result = new JsonResult<>();
-        result.setResult(true);
-        result.setData(new ArrayList<>());
-        return result;
+        try {
+            com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Checkapply> wrapper =
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+            wrapper.eq(Checkapply::getRegistID, registID)
+                   .eq(Checkapply::getState, 4) // 4-已完成（已录入结果）
+                   .isNotNull(Checkapply::getResult)
+                   .orderByDesc(Checkapply::getResultTime);
+            List<Checkapply> list = checkapplyMapper.selectList(wrapper);
+
+            List<Map<String, Object>> resultList = new ArrayList<>();
+            for (Checkapply ca : list) {
+                Map<String, Object> map = new LinkedHashMap<>();
+                map.put("id", ca.getId());
+                map.put("name", ca.getName());
+                map.put("result", ca.getResult());
+                map.put("resultTime", ca.getResultTime());
+                map.put("checkTime", ca.getCheckTime());
+                map.put("recordType", ca.getRecordType());
+                resultList.add(map);
+            }
+
+            JsonResult<List<Map<String, Object>>> result = new JsonResult<>();
+            result.setResult(true);
+            result.setData(resultList);
+            return result;
+        } catch (Exception e) {
+            return new JsonResult<>("查询结果失败：" + e.getMessage());
+        }
     }
 
     // ========== 医技模板管理 ==========

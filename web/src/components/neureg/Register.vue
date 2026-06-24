@@ -247,7 +247,7 @@
 </template>
 
 <script setup>
-import { ref,onMounted } from 'vue'
+import { ref,onMounted, watch } from 'vue'
 import { fetchData,postReq } from '../../utils/api'
 import { ElMessageBox,ElMessage,ElTable } from 'element-plus'
 import { formatDate,getAge,getTimeRange } from '../../utils/utils.js'
@@ -313,6 +313,7 @@ const regForm = ref({
   doctor: null,
   department: null,
   fee: 0,
+  baseFee: 0, // 基础挂号费（不含病历本）
   payMethod: '现金',
   needBook: false,
   initialNum: 0,
@@ -409,9 +410,12 @@ async function loadSchedulingData(pn){
   if (regLevel.value && regLevels.value && regLevels.value.records) {
     const level = regLevels.value.records.find(item => item.id === regLevel.value)
     if (level) {
-      regForm.value.fee = level.registFee || 0
+      const baseFee = level.registFee || 0
+      regForm.value.baseFee = baseFee
+      regForm.value.fee = baseFee + (regForm.value.needBook ? 1 : 0)
     }
   } else if (!regLevel.value) {
+    regForm.value.baseFee = 0
     regForm.value.fee = 0
   }
 
@@ -442,7 +446,8 @@ async function loadSchedulingData(pn){
       regForm.value.registLevel = regLevel.value
       regForm.value.doctor = user.value
       regForm.value.department = dept.value
-      regForm.value.fee = selectedLevel ? selectedLevel.registFee : 0
+      regForm.value.fee = selectedLevel ? (selectedLevel.registFee || 0) + (regForm.value.needBook ? 1 : 0) : 0
+      regForm.value.baseFee = selectedLevel ? selectedLevel.registFee : 0
       regForm.value.initialNum = selectedLevel ? selectedLevel.registQuota : 0
       regForm.value.usedNum = 0
 
@@ -565,6 +570,7 @@ function resetForm(){
     doctor: null,
     department: null,
     fee: 0,
+    baseFee: 0,
     payMethod: '现金',
     needBook: false,
     initialNum: 0,
@@ -621,11 +627,17 @@ function handleSelectionChangeDoc(val){
     regForm.value.registLevel = schedule.registlevelId || null
     regForm.value.doctor = schedule.userID || null
     regForm.value.department = schedule.deptID || null
-    regForm.value.fee = schedule.registFee || 0
+    regForm.value.fee = (schedule.registFee || 0) + (regForm.value.needBook ? 1 : 0)
+    regForm.value.baseFee = schedule.registFee || 0
     regForm.value.initialNum = schedule.registQuota || 0
     regForm.value.usedNum = schedule.regNum || 0
   }
 }
+
+// 监听病历本勾选，自动加减1元
+watch(() => regForm.value.needBook, (val) => {
+  regForm.value.fee = regForm.value.baseFee + (val ? 1 : 0)
+})
 
 function handleSelectionDoc(selection,row){
   multipleTableRef2.value.clearSelection()

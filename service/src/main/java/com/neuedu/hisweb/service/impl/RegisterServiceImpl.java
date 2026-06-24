@@ -84,6 +84,25 @@ public class RegisterServiceImpl extends ServiceImpl<RegisterMapper, Register> i
         patientcosts.setFeeType(register.getSettleID());
         rs+=patientcostsMapper.insert(patientcosts);
 
+        // 如果需要病历本，额外加收1元病历本费
+        if ("是".equals(register.getIsBook())) {
+            Patientcosts bookCost = new Patientcosts();
+            bookCost.setRegistID(register.getId());
+            bookCost.setInvoiceID(0);
+            bookCost.setName("病历本");
+            bookCost.setPrice(1.0);
+            bookCost.setDeptID(register.getDeptID());
+            bookCost.setItemID(1);
+            bookCost.setItemType(1);
+            bookCost.setAmount(1);
+            bookCost.setCreatetime(register.getRegistTime());
+            bookCost.setCreateOperID(register.getRegisterID());
+            bookCost.setPayTime(date_str);
+            bookCost.setRegisterID(0);
+            bookCost.setFeeType(register.getSettleID());
+            rs += patientcostsMapper.insert(bookCost);
+        }
+
         // 仅当有排班ID时才更新排班已用号额
         if (param.getScheduling() != null && param.getScheduling().getId() != null) {
             rs+=schedulingMapper.updateByRegister(param.getScheduling().getId());
